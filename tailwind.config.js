@@ -1,5 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  // Màn hình cảm ứng: không giữ màu hover sau khi bấm
+  future: { hoverOnlyWhenSupported: true },
   content: [
     './index.html',
     './*.{ts,tsx}',
@@ -9,6 +11,7 @@ export default {
     extend: {
       colors: {
         'luvin-pink': 'var(--color-primary)',
+        'luvin-rose': '#b8566d',
         'luvin-cream': 'var(--color-secondary)',
         primary: 'var(--color-primary)',
         secondary: 'var(--color-secondary)',

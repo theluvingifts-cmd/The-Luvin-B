@@ -21,7 +21,7 @@ const PresetBackgroundButton: React.FC<{
                 <SmartImage src={imageSrc} alt={bg.name} loading={priority ? "eager" : "lazy"} className="w-full h-full" />
                 <div className="absolute bottom-1 right-1 z-10 bg-black/40 text-white p-1 rounded-full cursor-pointer" onClick={(e) => { e.stopPropagation(); onZoom(imageSrc); }}><ZoomIcon className="w-3 h-3" /></div>
             </div>
-            <span className="text-xs font-medium text-gray-800 py-1 truncate w-full px-1">{bg.name}</span>
+            <span className="text-[11px] font-bold text-gray-700 py-1 truncate w-full px-1 uppercase">{bg.name}</span>
         </button>
     );
 };
@@ -178,10 +178,10 @@ export const Step2BackgroundAndDecorations: React.FC<{
   return (
     <div className="space-y-3 text-left animate-fade-in">
       {/* SECTION 1: PRESET BACKGROUNDS */}
-      <div className="bg-white p-4 border border-gray-200 rounded-2xl">
+      <div className="bg-white p-4 border border-gray-200 rounded-2xl shadow-sm">
         <div className="flex justify-between items-center mb-4">
-            <h4 className="font-bold text-gray-900 text-base">{t('studio.select_background')}</h4>
-            <span className="text-xs text-gray-600">
+            <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm sm:text-base">{t('studio.select_background')}</h4>
+            <span className="text-[11px] text-gray-500 font-medium bg-gray-50 px-2 py-0.5 rounded-full border border-gray-100">
                 {t('studio.templates_count', { count: filteredBackgrounds.length })}
             </span>
         </div>
@@ -190,7 +190,7 @@ export const Step2BackgroundAndDecorations: React.FC<{
                 <button 
                     key={category} 
                     onClick={() => setSelectedCategory(category)} 
-                    className={`flex-shrink-0 px-4 py-2 text-xs rounded-full font-semibold transition-colors ${selectedCategory === category ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                    className={`flex-shrink-0 px-4 py-2 text-xs rounded-full font-bold transition-all ${selectedCategory === category ? 'bg-luvin-pink text-white shadow-md shadow-pink-100' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
                 >
                     {category}
                 </button>
@@ -202,7 +202,7 @@ export const Step2BackgroundAndDecorations: React.FC<{
           ))}
         </div>
         {!showAll && filteredBackgrounds.length > 12 && (
-            <button type="button" onClick={() => setShowAll(true)} className="mt-3 w-full py-2.5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{t('studio.view_all')} ({filteredBackgrounds.length})</button>
+            <button type="button" onClick={() => setShowAll(true)} className="mt-3 w-full py-2.5 rounded-xl border border-gray-300 bg-white shadow-sm text-sm font-bold text-gray-700 hover:border-luvin-pink">{t('studio.view_all')} ({filteredBackgrounds.length})</button>
         )}
         
         <div className="mt-4 pt-4 border-t border-dashed border-gray-100">
@@ -210,17 +210,17 @@ export const Step2BackgroundAndDecorations: React.FC<{
             <button 
                 onClick={() => manualBgInputRef.current?.click()}
                 disabled={isProcessingImage}
-                className={`w-full py-3.5 rounded-xl border-2 border-dashed transition-all flex items-center justify-center gap-2.5 ${config.background.type === 'upload' ? 'border-luvin-pink bg-pink-50 text-gray-900' : 'border-gray-300 text-gray-700 hover:border-gray-400 hover:bg-gray-50'}`}
+                className={`w-full py-3.5 rounded-xl border-2 border-dashed transition-all flex items-center justify-center gap-2.5 ${config.background.type === 'upload' ? 'border-luvin-pink bg-pink-50 text-luvin-rose' : 'border-gray-300 text-gray-600 hover:border-luvin-pink hover:bg-gray-50'}`}
             >
                 {isProcessingImage ? (
                     <div className="flex items-center gap-2">
                         <div className="w-4 h-4 border-2 border-luvin-pink border-t-transparent rounded-full animate-spin"></div>
-                        <span className="text-sm font-semibold">{t('studio.processing_image')}</span>
+                        <span className="text-xs font-bold uppercase">{t('studio.processing_image')}</span>
                     </div>
                 ) : (
                     <>
                         <span className="text-xl">📸</span>
-                        <span className="text-sm font-semibold">
+                        <span className="text-xs font-bold uppercase tracking-tight">
                             {config.background.type === 'upload' ? t('studio.change_background') : t('studio.upload_own_background')}
                         </span>
                     </>
@@ -229,22 +229,23 @@ export const Step2BackgroundAndDecorations: React.FC<{
             {config.background.type === 'upload' && (
                 <div className="flex items-center justify-center gap-1.5 mt-2">
                     <span className="w-1 h-1 rounded-full bg-green-500 animate-pulse"></span>
-                    <p className="text-xs text-gray-600">{t('studio.using_uploaded_bg')}</p>
+                    <p className="text-[11px] text-gray-500 italic font-medium">{t('studio.using_uploaded_bg')}</p>
                 </div>
             )}
         </div>
       </div>
 
       {/* SECTION 2: PRINT INFO FORM */}
-      <div className="bg-white p-4 border border-gray-200 rounded-2xl">
+      <div className="bg-white p-4 border border-gray-200 rounded-2xl shadow-sm">
         <div className="flex justify-between items-center mb-5">
-            <h4 className="font-bold text-gray-900 text-base">
+            <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm sm:text-base flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-luvin-pink"></span> 
                 {t('studio.enter_print_info')}
             </h4>
             {activeFields.length > 0 && (
                 <button 
                     onClick={() => setConfig({ ...config, customFormData: {} })}
-                    className="text-xs font-semibold text-gray-600 hover:text-red-600 transition-colors"
+                    className="text-[11px] font-bold text-gray-500 hover:text-red-500 transition-colors"
                 >
                     {t('studio.clear_all')}
                 </button>
@@ -256,12 +257,12 @@ export const Step2BackgroundAndDecorations: React.FC<{
                 return (
                     <div key={field.id} className="space-y-1.5 group">
                         <div className="flex justify-between items-center">
-                            <label className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
+                            <label className="text-xs font-bold text-gray-600 ml-1 flex items-center gap-1.5">
                                 {field.label} 
                                 {field.required && <span className="text-red-500 text-xs">*</span>}
                             </label>
                             {field.helpText && (
-                                <span className="text-xs text-gray-600">{field.helpText}</span>
+                                <span className="text-[11px] text-gray-500 italic font-medium">{field.helpText}</span>
                             )}
                         </div>
 
@@ -272,7 +273,7 @@ export const Step2BackgroundAndDecorations: React.FC<{
                                     placeholder={field.placeholder || t('studio.enter_field', { field: field.label.toLowerCase() })} 
                                     value={config.customFormData?.[field.id] || ''} 
                                     onChange={(e) => handleUpdateFormData(field.id, e.target.value)} 
-                                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:border-gray-900 transition-all" 
+                                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:ring-2 focus:ring-luvin-pink/30 focus:border-luvin-pink transition-all" 
                                 />
                             )}
                             {field.type === 'textarea' && (
@@ -281,7 +282,7 @@ export const Step2BackgroundAndDecorations: React.FC<{
                                     rows={2} 
                                     value={config.customFormData?.[field.id] || ''} 
                                     onChange={(e) => handleUpdateFormData(field.id, e.target.value)} 
-                                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:border-gray-900 transition-all resize-none" 
+                                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:ring-2 focus:ring-luvin-pink/30 focus:border-luvin-pink transition-all resize-none" 
                                 />
                             )}
                             {field.type === 'date' && (
@@ -299,14 +300,14 @@ export const Step2BackgroundAndDecorations: React.FC<{
                                     placeholder={field.placeholder}
                                     value={config.customFormData?.[field.id] || ''} 
                                     onChange={(e) => handleUpdateFormData(field.id, e.target.value)} 
-                                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:border-gray-900 transition-all" 
+                                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:ring-2 focus:ring-luvin-pink/30 focus:border-luvin-pink transition-all" 
                                 />
                             )}
                             {field.type === 'select' && (
                                 <select 
                                     value={config.customFormData?.[field.id] || ''} 
                                     onChange={(e) => handleUpdateFormData(field.id, e.target.value)} 
-                                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:border-gray-900 transition-all appearance-none cursor-pointer"
+                                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:ring-2 focus:ring-luvin-pink/30 focus:border-luvin-pink transition-all appearance-none cursor-pointer"
                                 >
                                     <option value="">{t('studio.select_field', { field: field.label.toLowerCase() })}</option>
                                     {field.options?.map(opt => (
@@ -371,9 +372,12 @@ export const Step2BackgroundAndDecorations: React.FC<{
                     </div>
                 );
             }) : (
-                <div>
-                    <p className="text-sm text-gray-700">{t('studio.no_custom_fields')}</p>
-                    <p className="text-sm text-gray-600 mt-1">{t('studio.add_text_directly')}</p>
+                <div className="py-6 px-4 text-center border-2 border-dashed border-gray-200 rounded-2xl bg-gray-50/50">
+                    <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
+                        <span className="text-xl">📝</span>
+                    </div>
+                    <p className="text-sm text-gray-600 font-bold">{t('studio.no_custom_fields')}</p>
+                    <p className="text-xs text-gray-500 mt-1">{t('studio.add_text_directly')}</p>
                 </div>
             )}
         </div>

@@ -23,7 +23,7 @@ export const DateInput: React.FC<DateInputProps> = ({
       {label && (
         <label className="text-xs font-bold text-gray-700 uppercase mb-1.5 flex items-center">
           {label} {required && <span className="text-red-500 ml-0.5">*</span>}
-          <span className="text-[10px] text-gray-400 font-normal ml-2 tracking-wider">
+          <span className="text-[11px] text-gray-400 font-normal ml-2 tracking-wider">
             (Ngày/Tháng/Năm)
           </span>
         </label>

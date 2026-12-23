@@ -71,17 +71,17 @@ const PartButton = React.memo<{
             } ${isClicked ? 'ring-2 ring-luvin-pink ring-opacity-50' : ''} ${isOutOfStock ? 'opacity-50 grayscale cursor-not-allowed' : ''}`}
         >
             {isHot && (
-                <div className="absolute top-0 right-0 z-20 bg-red-500 text-white text-[10px] px-1 rounded-bl shadow-sm flex items-center justify-center w-5 h-5" title="Hot Trend">
+                <div className="absolute top-0 right-0 z-20 bg-red-500 text-white text-[11px] px-1 rounded-bl shadow-sm flex items-center justify-center w-5 h-5" title="Hot Trend">
                     🔥
                 </div>
             )}
             {isSale && (
-                <div className="absolute top-0 left-0 z-20 bg-yellow-400 text-yellow-900 text-[10px] px-1 rounded-br shadow-sm font-bold">
+                <div className="absolute top-0 left-0 z-20 bg-yellow-400 text-yellow-900 text-[11px] px-1 rounded-br shadow-sm font-bold">
                     SALE
                 </div>
             )}
             {isBulk && !isSale && (
-                <div className="absolute top-0 left-0 z-20 bg-green-500 text-white text-[10px] px-1 rounded-br shadow-sm font-bold" title="Mua nhiều giảm giá">
+                <div className="absolute top-0 left-0 z-20 bg-green-500 text-white text-[11px] px-1 rounded-br shadow-sm font-bold" title="Mua nhiều giảm giá">
                     COMBO
                 </div>
             )}
@@ -118,7 +118,7 @@ const PartButton = React.memo<{
                         </span>
                     </div>
                 ) : (
-                    <span className={`text-[12px] sm:text-[13px] font-bold text-gray-900 ${isOutOfStock ? 'text-gray-400' : ''}`}>
+                    <span className={`text-[12px] sm:text-[13px] font-bold text-luvin-rose ${isOutOfStock ? 'text-gray-400' : ''}`}>
                         {formatCurrency(priceToDisplay)}
                     </span>
                 )}
@@ -475,7 +475,7 @@ export const Step3Characters: React.FC<{
     const activePartColors = colorField ? getPartColors(activeCharacter?.[activePartType as keyof typeof COLOR_FIELD]) : [];
 
     const renderShowAll = (total: number, isOpen: boolean, open: () => void) => !isOpen && total > PREVIEW_COUNT && (
-        <button type="button" onClick={open} className="mt-3 w-full py-2.5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">
+        <button type="button" onClick={open} className="mt-3 w-full py-2.5 rounded-xl border border-gray-300 bg-white shadow-sm text-sm font-bold text-gray-700 hover:border-luvin-pink">
             {t('studio.view_all')} ({total})
         </button>
     );
@@ -516,13 +516,13 @@ export const Step3Characters: React.FC<{
                 </div>
             )}
 
-            <div className="p-4 bg-white border border-gray-200 rounded-2xl">
+            <div className="p-4 bg-white border border-gray-200 rounded-2xl shadow-sm">
                 <div className="flex justify-between items-center mb-3">
-                    <h4 className="font-bold text-gray-900 text-base">{t('studio.characters')}</h4>
+                    <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm sm:text-base">{t('studio.characters')}</h4>
                     {activeCharacter && (
                         <button 
                             onClick={handleRandomizeOutfit}
-                            className="text-xs text-gray-700 hover:bg-gray-100 px-2 py-1.5 rounded-lg font-semibold flex items-center gap-1.5"
+                            className="text-xs bg-purple-100 text-purple-700 hover:bg-purple-200 px-3 py-2 rounded-full font-bold flex items-center gap-1.5"
                             title={t('studio.randomize_outfit')}
                         >
                             <Shuffle className="w-4 h-4" />
@@ -534,24 +534,24 @@ export const Step3Characters: React.FC<{
                     {config.characters.map((char, index) => {
                         const isActive = activeCharId === char.id;
                         return (
-                            <div key={char.id} className={`flex items-center rounded-lg border text-sm font-semibold ${isActive ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-300 text-gray-800'}`}>
+                            <div key={char.id} className={`flex items-center rounded-xl border-2 text-sm font-bold ${isActive ? 'bg-pink-50 border-luvin-pink text-luvin-rose shadow-sm' : 'bg-white border-gray-200 text-gray-700'}`}>
                                 <button onClick={() => { setActiveCharId(char.id); setSelectedItemId(`character-${char.id}`); }} aria-pressed={isActive} className="pl-4 pr-3 py-2.5">
                                     {t('studio.character_index', { index: index + 1 })}
                                 </button>
                                 {isActive && (
-                                    <button onClick={() => handleRemoveChar(char.id)} aria-label={t('studio.remove_char')} title={t('studio.remove_char')} className="pr-3 pl-1 py-2.5 text-gray-300 hover:text-white">&times;</button>
+                                    <button onClick={() => handleRemoveChar(char.id)} aria-label={t('studio.remove_char')} title={t('studio.remove_char')} className="pr-2.5 py-2"><span className="w-5 h-5 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs flex items-center justify-center">&times;</span></button>
                                 )}
                             </div>
                         );
                     })}
-                    <button onClick={handleAddChar} className="border border-dashed border-gray-400 text-gray-800 text-sm px-4 py-2.5 rounded-lg font-semibold hover:bg-gray-50">{t('studio.add_char')} ({formatCurrency(CHARACTER_BASE_PRICE)})</button>
+                    <button onClick={handleAddChar} className="bg-green-500 text-white text-sm px-4 py-2.5 rounded-xl font-bold shadow-sm hover:bg-green-600 transition-colors">{t('studio.add_char')} ({formatCurrency(CHARACTER_BASE_PRICE)})</button>
                 </div>
             {activeCharacter && (
                 <div className="mt-4 pt-3 border-t border-gray-200">
                     <div className="mb-3">
-                        <div className="flex flex-nowrap gap-1 overflow-x-auto no-scrollbar items-center w-full py-1">
+                        <div className="flex flex-nowrap gap-1.5 overflow-x-auto no-scrollbar items-center w-full py-1">
                             {partTypes.map(pt => (
-                                <button key={pt.key} onClick={() => { setActivePartType(pt.key); setShowAllParts(false); }} className={`flex-shrink-0 px-3.5 py-2 text-xs rounded-full font-semibold transition-colors whitespace-nowrap ${activePartType === pt.key ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-100'}`}>
+                                <button key={pt.key} onClick={() => { setActivePartType(pt.key); setShowAllParts(false); }} className={`flex-shrink-0 px-3.5 py-2 text-xs rounded-full font-bold transition-colors whitespace-nowrap ${activePartType === pt.key ? 'bg-luvin-pink text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                                     {pt.label}
                                 </button>
                             ))}
@@ -574,7 +574,7 @@ export const Step3Characters: React.FC<{
                                 className="border border-gray-200 rounded-lg p-1.5 flex flex-col items-center justify-center gap-1 transition-all text-center w-full aspect-square bg-gray-50 hover:bg-gray-100 hover:border-gray-300"
                              >
                                <span className="text-xl font-bold text-gray-400">&times;</span>
-                               <span className="text-[10px] font-bold text-gray-400 uppercase">{t('studio.none')}</span>
+                               <span className="text-[11px] font-bold text-gray-400 uppercase">{t('studio.none')}</span>
                              </button>
                          )}
                         {isLoadingParts ? (
@@ -618,9 +618,9 @@ export const Step3Characters: React.FC<{
             </div>
 
             {activeCharacter && (
-                  <div className="p-4 bg-white border border-gray-200 rounded-2xl space-y-3">
+                  <div className="p-4 bg-white border border-gray-200 rounded-2xl shadow-sm space-y-3">
                     <div className="flex justify-between items-center">
-                        <h4 className="font-bold text-gray-900 text-base">{t('studio.custom_print')}</h4>
+                        <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm sm:text-base">{t('studio.custom_print')}</h4>
                         <span className="text-xs text-gray-600">7-10 {t('common.days')}</span>
                     </div>
                     
@@ -662,9 +662,9 @@ export const Step3Characters: React.FC<{
                   </div>
             )}
 
-            <div className="p-4 bg-white border border-gray-200 rounded-2xl">
+            <div className="p-4 bg-white border border-gray-200 rounded-2xl shadow-sm">
                 <div className="flex flex-col gap-3 mb-3">
-                    <h4 className="font-bold text-gray-900 text-base">{t('studio.add_accessories_charms')}</h4>
+                    <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm sm:text-base">{t('studio.add_accessories_charms')}</h4>
                     
                     {/* Search bar for accessories */}
                     <div className="relative group">
@@ -673,7 +673,7 @@ export const Step3Characters: React.FC<{
                             placeholder={t('studio.search_charms_placeholder')} 
                             value={accessorySearch}
                             onChange={(e) => setAccessorySearch(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:border-gray-900 transition-all"
+                            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:border-luvin-pink transition-all"
                         />
                         <svg className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 group-focus-within:text-luvin-pink transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -694,10 +694,10 @@ export const Step3Characters: React.FC<{
                                 <button
                                     key={cat}
                                     onClick={() => setAccessoryCategory(cat)}
-                                    className={`flex-shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ${
+                                    className={`flex-shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-colors ${
                                         accessoryCategory === cat 
-                                            ? 'bg-gray-900 text-white' 
-                                            : 'text-gray-700 hover:bg-gray-100'
+                                            ? 'bg-luvin-pink text-white shadow-sm' 
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
                                 >
                                     {cat}
@@ -708,7 +708,7 @@ export const Step3Characters: React.FC<{
                             <select 
                                 value={accessorySortMode} 
                                 onChange={(e: any) => setAccessorySortMode(e.target.value)}
-                                className="w-full p-2.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white focus:ring-1 focus:ring-gray-900 outline-none appearance-none pr-8 relative"
+                                className="w-full p-2.5 border border-gray-200 rounded-xl text-xs font-bold bg-white focus:ring-1 focus:ring-gray-900 outline-none appearance-none pr-8 relative"
                                 style={{backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '1.2em' }}
                             >
                                 <option value="default">{t('studio.sort_default')}</option>
@@ -742,7 +742,7 @@ export const Step3Characters: React.FC<{
 
                 {availablePets.length > 0 && accessoryCategory === t('studio.all') && (
                     <div className="mt-4 border-t border-gray-200 pt-4">
-                        <h4 className="font-bold text-gray-900 text-base mb-3">{t('studio.add_pets')}</h4>
+                        <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm sm:text-base mb-3">{t('studio.add_pets')}</h4>
                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                             {(showAllPets || accessorySearch.trim() ? availablePets : availablePets.slice(0, PREVIEW_COUNT)).map((part, index) => (
                                 <PartButton 

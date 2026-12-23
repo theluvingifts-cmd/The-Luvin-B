@@ -79,14 +79,14 @@ export const Header: React.FC<HeaderProps> = ({ navigateTo, cartCount, onCartCli
             <div className="flex items-center gap-2 border-l border-gray-200 pl-4 ml-2">
                 <button 
                     onClick={() => setLanguage('vi')} 
-                    className={`text-[10px] font-black uppercase tracking-widest transition-all ${language === 'vi' ? 'text-primary' : 'text-gray-400 hover:text-gray-600'}`}
+                    className={`text-[11px] font-black uppercase tracking-widest transition-all ${language === 'vi' ? 'text-primary' : 'text-gray-400 hover:text-gray-600'}`}
                 >
                     VI
                 </button>
-                <span className="text-gray-300 text-[10px]">|</span>
+                <span className="text-gray-300 text-[11px]">|</span>
                 <button 
                     onClick={() => setLanguage('en')} 
-                    className={`text-[10px] font-black uppercase tracking-widest transition-all ${language === 'en' ? 'text-primary' : 'text-gray-400 hover:text-gray-600'}`}
+                    className={`text-[11px] font-black uppercase tracking-widest transition-all ${language === 'en' ? 'text-primary' : 'text-gray-400 hover:text-gray-600'}`}
                 >
                     EN
                 </button>
@@ -103,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({ navigateTo, cartCount, onCartCli
                 <circle cx="20" cy="21" r="1"></circle>
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 0 0 0 2-1.61L23 6H6"></path>
               </svg>
-              {cartCount > 0 && <span className="absolute -top-2 -right-2.5 bg-primary text-white text-[10px] rounded-full h-4.5 w-4.5 min-w-[18px] flex items-center justify-center transition-transform duration-200 transform scale-100 shadow-sm font-bold border border-white">
+              {cartCount > 0 && <span className="absolute -top-2 -right-2.5 bg-primary text-white text-[11px] rounded-full h-4.5 w-4.5 min-w-[18px] flex items-center justify-center transition-transform duration-200 transform scale-100 shadow-sm font-bold border border-white">
                 {cartCount}
               </span>}
             </button>}
@@ -111,8 +111,8 @@ export const Header: React.FC<HeaderProps> = ({ navigateTo, cartCount, onCartCli
           <div className="md:hidden flex items-center gap-3">
             {/* Language Switcher Mobile */}
             <div className="flex items-center gap-1.5 bg-gray-100 rounded-full px-2 py-1">
-                <button onClick={() => setLanguage('vi')} className={`text-[8px] font-black ${language === 'vi' ? 'text-primary' : 'text-gray-400'}`}>VI</button>
-                <button onClick={() => setLanguage('en')} className={`text-[8px] font-black ${language === 'en' ? 'text-primary' : 'text-gray-400'}`}>EN</button>
+                <button onClick={() => setLanguage('vi')} className={`text-[10px] font-black ${language === 'vi' ? 'text-primary' : 'text-gray-400'}`}>VI</button>
+                <button onClick={() => setLanguage('en')} className={`text-[10px] font-black ${language === 'en' ? 'text-primary' : 'text-gray-400'}`}>EN</button>
             </div>
 
             {PURCHASING_ENABLED && <button 
@@ -126,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({ navigateTo, cartCount, onCartCli
                   <circle cx="20" cy="21" r="1"></circle>
                   <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 0 0 0 2-1.61L23 6H6"></path>
                 </svg>
-                {cartCount > 0 && <span className="absolute -top-0.5 -right-1 bg-primary text-white text-[9px] rounded-full h-4 w-4 flex items-center justify-center shadow-sm font-bold border border-white">
+                {cartCount > 0 && <span className="absolute -top-0.5 -right-1 bg-primary text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center shadow-sm font-bold border border-white">
                   {cartCount}
                 </span>}
             </button>}

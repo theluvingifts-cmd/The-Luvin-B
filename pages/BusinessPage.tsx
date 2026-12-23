@@ -120,7 +120,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                 </div>
                 <div className="relative z-10 container mx-auto px-6">
                     <div className="max-w-2xl animate-fade-in">
-                        <span className="bg-primary text-white px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase mb-4 inline-block shadow-sm">
+                        <span className="bg-primary text-white px-3 py-1 rounded-full text-[11px] font-black tracking-widest uppercase mb-4 inline-block shadow-sm">
                             Corporate Gift Solutions
                         </span>
                         <h1 className="text-4xl md:text-5xl font-heading font-bold text-gray-900 mb-2 leading-tight">
@@ -159,7 +159,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                 <div className="space-y-12 animate-fade-in">
                                     {/* Frame Choice */}
                                     <div>
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 block">{t('business.step1_label')}</label>
+                                        <label className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 block">{t('business.step1_label')}</label>
                                         <div className="grid grid-cols-3 gap-3">
                                             {frames.map(f => (
                                                 <button 
@@ -168,7 +168,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                                     className={`py-4 rounded-2xl border-2 transition-all duration-300 ${selectedFrameId === f.id ? 'border-primary bg-primary/5 text-primary' : 'border-gray-50 text-gray-400 hover:border-gray-200'}`}
                                                 >
                                                     <span className="block text-sm font-black uppercase">{f.name}</span>
-                                                    <span className="text-[9px] opacity-60 font-bold">{f.frameWidthCm}cm</span>
+                                                    <span className="text-[10px] opacity-60 font-bold">{f.frameWidthCm}cm</span>
                                                 </button>
                                             ))}
                                         </div>
@@ -177,7 +177,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                     {/* Characters per Frame */}
                                     <div>
                                         <div className="flex items-center justify-between mb-4">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] block">{t('business.step2_label')}</label>
+                                            <label className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] block">{t('business.step2_label')}</label>
                                         </div>
                                         <div className="flex gap-3">
                                             {[1, 2, 3, 4].map(num => (
@@ -193,16 +193,16 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                     </div>
 
                                     {/* Charm Config */}
-                                    <div className="p-8 bg-secondary/30 rounded-[2rem] border border-pink-100 relative overflow-hidden">
+                                    <div className="p-8 bg-secondary/30 rounded-[2.5rem] border border-pink-100 relative overflow-hidden">
                                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                                             <div>
-                                                <label className="text-[10px] font-black text-primary uppercase tracking-[0.2em] block mb-1">{t('business.step3_label')}</label>
+                                                <label className="text-[11px] font-black text-primary uppercase tracking-[0.2em] block mb-1">{t('business.step3_label')}</label>
                                                 <p className="text-[11px] text-gray-400 font-bold">{t('business.step3_desc')}</p>
                                             </div>
                                             {charmsPerFrame > 0 && (
                                                 <div className="flex bg-white p-1 rounded-xl border border-pink-100 shadow-sm">
-                                                    <button onClick={() => setCharmPackage('standard')} className={`px-4 py-2 rounded-lg text-[10px] font-black transition-all ${charmPackage === 'standard' ? 'bg-gray-800 text-white' : 'text-gray-400'}`}>{t('business.package_standard')}</button>
-                                                    <button onClick={() => setCharmPackage('vip')} className={`px-4 py-2 rounded-lg text-[10px] font-black transition-all ${charmPackage === 'vip' ? 'bg-accent text-white' : 'text-gray-400'}`}>{t('business.package_vip')}</button>
+                                                    <button onClick={() => setCharmPackage('standard')} className={`px-4 py-2 rounded-lg text-[11px] font-black transition-all ${charmPackage === 'standard' ? 'bg-gray-800 text-white' : 'text-gray-400'}`}>{t('business.package_standard')}</button>
+                                                    <button onClick={() => setCharmPackage('vip')} className={`px-4 py-2 rounded-lg text-[11px] font-black transition-all ${charmPackage === 'vip' ? 'bg-accent text-white' : 'text-gray-400'}`}>{t('business.package_vip')}</button>
                                                 </div>
                                             )}
                                         </div>
@@ -225,8 +225,8 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                     {/* Order Qty */}
                                     <div className="pt-10 border-t border-gray-100">
                                         <div className="flex justify-between items-center mb-6">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">{t('business.step4_label')}</label>
-                                            <span className="bg-primary text-white text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-tighter shadow-sm">{t('business.min_10_sets')}</span>
+                                            <label className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em]">{t('business.step4_label')}</label>
+                                            <span className="bg-primary text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-tighter shadow-sm">{t('business.min_10_sets')}</span>
                                         </div>
                                         <div className="flex flex-col sm:flex-row items-center gap-8">
                                             <div className="relative">
@@ -268,7 +268,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
 
                     {/* RIGHT: PREMIUM QUOTE */}
                     <div className="lg:col-span-5 lg:sticky lg:top-24">
-                        <div className="bg-white rounded-[3rem] shadow-2xl shadow-pink-200/40 border border-white p-8 sm:p-10 flex flex-col relative overflow-hidden min-h-[500px]">
+                        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-pink-200/40 border border-white p-8 sm:p-10 flex flex-col relative overflow-hidden min-h-[500px]">
                             {isLoading ? (
                                 <div className="flex flex-col items-center justify-center h-full space-y-4">
                                     <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -278,7 +278,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                 <div className="relative z-10 space-y-10 animate-fade-in">
                                     <div className="flex justify-between items-start">
                                         <h3 className="text-2xl font-heading font-bold text-gray-900 italic">{t('business.budget_title')}</h3>
-                                        <span className="text-[10px] font-mono text-gray-300 uppercase">Ver. {new Date().toLocaleDateString('vi-VN')}</span>
+                                        <span className="text-[11px] font-mono text-gray-300 uppercase">Ver. {new Date().toLocaleDateString('vi-VN')}</span>
                                     </div>
 
                                     <div className="space-y-6">
@@ -288,11 +288,11 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                         </div>
                                         <div className="flex justify-between items-center py-8 border-y border-dashed border-gray-100">
                                             <div>
-                                                <p className="text-[10px] font-black text-gray-400 uppercase mb-1">{t('business.wholesale_unit_price')}</p>
+                                                <p className="text-[11px] font-black text-gray-400 uppercase mb-1">{t('business.wholesale_unit_price')}</p>
                                                 <p className="text-5xl font-heading font-bold text-primary leading-none tracking-tighter">{formatCurrency(quote?.b2bUnit || 0)}</p>
                                             </div>
                                             <div className="text-right">
-                                                <span className="bg-primary text-white text-[10px] font-black px-3 py-1.5 rounded-full shadow-lg shadow-primary/20">
+                                                <span className="bg-primary text-white text-[11px] font-black px-3 py-1.5 rounded-full shadow-lg shadow-primary/20">
                                                     {t('business.discount_tag', { percent: quote?.discountPercent })}
                                                 </span>
                                             </div>
@@ -300,19 +300,19 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                     </div>
 
                                     <div className="bg-gray-900 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden">
-                                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.3em] mb-3">{t('business.total_budget', { count: orderQty })}</p>
+                                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-[0.3em] mb-3">{t('business.total_budget', { count: orderQty })}</p>
                                         <p className="text-5xl font-heading font-bold text-white mb-8 tracking-tighter">{formatCurrency(quote?.total || 0)}</p>
                                         
                                         <div className="bg-white/10 border border-white/20 rounded-2xl p-5 text-center shadow-inner">
-                                            <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-1">{t('business.savings_title')}</p>
+                                            <p className="text-[11px] font-bold text-primary uppercase tracking-[0.2em] mb-1">{t('business.savings_title')}</p>
                                             <p className="text-3xl font-black text-primary">{formatCurrency(quote?.totalSavings || 0)}</p>
                                         </div>
 
                                         <div className="flex flex-col gap-2 mt-8 border-t border-white/10 pt-6">
-                                            <p className="text-[10px] text-gray-400 flex items-center gap-2 font-bold uppercase">
+                                            <p className="text-[11px] text-gray-400 flex items-center gap-2 font-bold uppercase">
                                                 <span className="w-1.5 h-1.5 bg-primary rounded-full animate-pulse"></span> {t('business.benefit_bg')}
                                             </p>
-                                            <p className="text-[10px] text-gray-400 flex items-center gap-2 font-bold uppercase">
+                                            <p className="text-[11px] text-gray-400 flex items-center gap-2 font-bold uppercase">
                                                 <span className="w-1.5 h-1.5 bg-primary rounded-full"></span> {t('business.benefit_docs')}
                                             </p>
                                         </div>
@@ -325,7 +325,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                         >
                                             {t('business.get_quote')}
                                         </button>
-                                        <p className="text-center text-[10px] text-gray-400 font-bold px-6 leading-relaxed uppercase tracking-wide">
+                                        <p className="text-center text-[11px] text-gray-400 font-bold px-6 leading-relaxed uppercase tracking-wide">
                                             {t('business.quote_desc')}
                                         </p>
                                     </div>
@@ -352,7 +352,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                 <h4 className="font-bold text-gray-900 uppercase text-sm mb-3 tracking-tighter">{item.title}</h4>
                                 <p className="text-xs text-gray-500 leading-relaxed max-w-[280px] mx-auto font-medium">{item.desc}</p>
                                 {item.title === t('business.features.f3_title') && (
-                                    <p className="text-[9px] text-gray-400 mt-2 italic">{t('business.features.vat_notice')}</p>
+                                    <p className="text-[10px] text-gray-400 mt-2 italic">{t('business.features.vat_notice')}</p>
                                 )}
                             </div>
                         ))}
@@ -363,13 +363,13 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
             {/* Modal Library */}
             {showCharmModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-md animate-fade-in" onClick={() => setShowCharmModal(null)}>
-                    <div className="bg-white rounded-[3.5rem] shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                    <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
                         <div className="p-10 border-b border-gray-50 flex justify-between items-center bg-secondary/30">
                             <div>
                                 <h3 className="text-2xl font-heading font-bold text-gray-900">
                                     {t('business.accessory_library', { type: showCharmModal === 'standard' ? t('business.package_standard') : t('business.package_vip') })}
                                 </h3>
-                                <p className="text-[10px] text-primary font-black uppercase mt-2 tracking-widest">
+                                <p className="text-[11px] text-primary font-black uppercase mt-2 tracking-widest">
                                     {t('business.proposal_list')}
                                 </p>
                             </div>
@@ -383,7 +383,7 @@ export const BusinessPage: React.FC<BusinessPageProps> = ({ config: propConfig, 
                                         <div className="aspect-square rounded-2xl bg-white p-4 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-sm">
                                             <img src={charm.imageUrl} alt={charm.name} className="max-w-full max-h-full object-contain" />
                                         </div>
-                                        <p className="text-[10px] font-bold text-gray-600 text-center uppercase truncate px-2">{charm.name}</p>
+                                        <p className="text-[11px] font-bold text-gray-600 text-center uppercase truncate px-2">{charm.name}</p>
                                     </div>
                                 ))}
                             </div>

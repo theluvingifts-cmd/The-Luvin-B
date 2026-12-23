@@ -14,7 +14,7 @@ export const DamagedCartItem: React.FC<DamagedCartItemProps> = ({ item, onResele
     const { t } = useLanguage();
     const name = item.customFormData?.template_name || t('cart.custom_lego_frame');
     const image = item.previewImageUrl && !item.previewImageUrl.startsWith('[') ? item.previewImageUrl : '';
-    const text = compact ? 'text-[10px] sm:text-xs' : 'text-sm';
+    const text = compact ? 'text-[11px] sm:text-xs' : 'text-sm';
 
     return (
         <div data-testid="damaged-cart-item" className={compact ? 'flex gap-3 sm:gap-4' : 'bg-white rounded-lg shadow-md p-4 flex flex-col sm:flex-row items-center gap-4'}>

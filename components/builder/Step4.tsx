@@ -10,14 +10,17 @@ import { PURCHASING_ENABLED } from '../../config/purchasing';
 const DesignerCommitment: React.FC = () => {
     const { t } = useLanguage();
     return (
-    <div className="text-left">
-        <div className="bg-white border border-gray-200 rounded-2xl p-4 overflow-hidden relative">
+    <div className="animate-fade-in text-left">
+        <div className="bg-white border-2 border-green-500 rounded-3xl p-5 shadow-[0_10px_30px_rgba(34,197,94,0.12)] overflow-hidden relative group">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-green-500/5 rounded-full -mr-12 -mt-12 transition-transform group-hover:scale-150 duration-700 pointer-events-none"></div>
             <div className="relative z-10">
                 <div className="flex items-center gap-3 mb-3">
-                    <ShieldCheck className="w-5 h-5 text-green-700 flex-shrink-0" />
+                    <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center shadow-sm border border-green-100 flex-shrink-0">
+                        <span className="text-xl animate-pulse">🛡️</span>
+                    </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="font-heading text-base font-bold text-gray-900">{t('studio.absolute_peace_of_mind')}</h4>
-                        <span className="bg-green-100 text-green-800 text-[11px] font-bold px-2 py-0.5 rounded-full">
+                        <h4 className="font-heading text-lg font-black text-green-700 uppercase tracking-tight">{t('studio.absolute_peace_of_mind')}</h4>
+                        <span className="bg-red-500 text-white text-[11px] font-bold px-2 py-0.5 rounded-full shadow-sm">
                             {t('studio.free_100')}
                         </span>
                     </div>
@@ -42,7 +45,7 @@ const UrgencyFlashSale: React.FC<{ timeLeft: number }> = ({ timeLeft }) => {
                     <span className="text-xl">🔥</span>
                     <div className="text-left">
                         <p className="font-black text-sm uppercase tracking-wider">{t('studio.last_minute_offer')}</p>
-                        <p className="text-[10px] opacity-90 font-bold">{t('studio.last_minute_offer_desc')}</p>
+                        <p className="text-[11px] opacity-90 font-bold">{t('studio.last_minute_offer_desc')}</p>
                     </div>
                 </div>
                 <div className="bg-white/20 backdrop-blur-md px-3 py-1 rounded-lg font-mono font-bold text-lg border border-white/30">
@@ -116,7 +119,7 @@ export const Step4Summary: React.FC<{
                     >
                         <span className="text-xl">🧩</span>
                         <span className="text-xs font-bold leading-none">Khách tự lắp</span>
-                        <span className="text-[10px] opacity-70">Miễn phí</span>
+                        <span className="text-[11px] opacity-70">Miễn phí</span>
                     </button>
                     <button 
                         onClick={() => handleAssemblyChange('pre-assembled')}
@@ -128,14 +131,14 @@ export const Step4Summary: React.FC<{
                     >
                         <span className="text-xl">✨</span>
                         <span className="text-xs font-bold leading-none">The Luvin lắp sẵn</span>
-                        <span className="text-[10px] opacity-70">+{formatCurrency(museumSurcharge)}</span>
+                        <span className="text-[11px] opacity-70">+{formatCurrency(museumSurcharge)}</span>
                     </button>
                 </div>
             </div>
         )}
 
-        <div className="p-4 border border-gray-200 rounded-2xl bg-white">
-            <h4 className="font-bold text-gray-800 mb-3 border-b border-gray-100 pb-2 flex justify-between items-center">
+        <div className="p-4 border border-gray-200 rounded-2xl bg-white shadow-sm">
+            <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm sm:text-base mb-3 border-b border-gray-100 pb-2 flex justify-between items-center">
                 <span>{t('studio.invoice_details')}</span>
                 <span className="text-xs font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{t('studio.character_count', { count: charCount })}</span>
             </h4>
@@ -149,11 +152,11 @@ export const Step4Summary: React.FC<{
                                 <span className={item.isBase ? 'font-semibold text-gray-800' : 'text-gray-600'}>
                                     {item.label}
                                 </span>
-                                {item.details && <span className={`text-xs ${isOOS ? 'text-red-500 font-bold' : 'text-gray-500'}`}>{item.details}</span>}
+                                {item.details && <span className={`text-[11px] italic ${isOOS ? 'text-red-500 font-bold' : 'text-gray-500'}`}>{item.details}</span>}
                             </div>
                             <div className="text-right">
                                 {item.originalValue !== undefined && item.originalValue > item.value && (
-                                    <span className="block text-[10px] text-gray-400 line-through">
+                                    <span className="block text-[11px] text-gray-400 line-through">
                                         {formatCurrency(item.originalValue)}
                                     </span>
                                 )}
@@ -169,7 +172,7 @@ export const Step4Summary: React.FC<{
             <div className="border-t border-gray-200 my-3 pt-2">
                 <div className="flex justify-between text-base font-bold text-gray-800 items-center">
                     <span>{t('studio.subtotal')}</span>
-                    <span className="text-xl">{formatCurrency(totalPrice)}</span>
+                    <span className="text-xl text-luvin-pink">{formatCurrency(totalPrice)}</span>
                 </div>
             </div>
             
@@ -197,7 +200,7 @@ export const Step4Summary: React.FC<{
         {productLine === 'gallery' && (
             <div className="bg-amber-50/50 border border-amber-100 rounded-xl px-4 py-2.5 mt-4 flex items-center justify-center gap-2 animate-fade-in shadow-sm">
                 <Scissors className="w-3.5 h-3.5 text-amber-500" />
-                <p className="text-[10px] text-amber-800 font-bold italic">
+                <p className="text-[11px] text-amber-800 font-bold italic">
                     Lưu ý: Ảnh in rời khách tự cắt và dán vào khung mini
                 </p>
             </div>

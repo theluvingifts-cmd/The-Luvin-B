@@ -18,8 +18,8 @@ export const Step1Frame: React.FC<{ config: FrameConfig; setConfig: (c: FrameCon
 
   return (
     <div className="space-y-4">
-      <div className="p-4 bg-white border border-gray-200 rounded-2xl text-left">
-        <h4 className="font-bold text-gray-900 mb-4 text-base">{t('studio.select_size')}</h4>
+      <div className="p-4 bg-white border border-gray-200 rounded-2xl shadow-sm text-left">
+        <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm sm:text-base mb-4">{t('studio.select_size')}</h4>
         <div className="grid grid-cols-3 gap-3">
           {frames.filter(f => {
             const supported = f.supportedProductLines || ['lego'];
@@ -34,14 +34,14 @@ export const Step1Frame: React.FC<{ config: FrameConfig; setConfig: (c: FrameCon
                 key={frame.id}
                 onClick={() => setConfig(prev => ({ ...prev, frameId: frame.id }))}
                 disabled={frame.stock === 0}
-                className={`border rounded-lg py-2 px-1 text-xs sm:text-sm font-semibold transition-all duration-200 flex flex-col items-center justify-center min-h-20 relative ${
-                    config.frameId === frame.id ? 'bg-pink-50 text-gray-900 border-luvin-pink ring-1 ring-luvin-pink' : 'bg-white text-gray-800 border-gray-300 hover:border-gray-500'
+                className={`border rounded-lg py-2 px-1 text-xs sm:text-sm font-semibold transition-all duration-200 flex flex-col items-center justify-center min-h-20 relative hover:scale-105 active:scale-95 ${
+                    config.frameId === frame.id ? 'bg-pink-50 text-luvin-rose border-luvin-pink ring-1 ring-luvin-pink shadow-md' : 'bg-white text-gray-700 border-gray-200 hover:border-luvin-pink'
                 } ${frame.stock === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                 <span>{frame.name}</span>
                 {isSale ? (
                     <div className="flex flex-col items-center leading-none mt-1">
-                        <span className="font-normal opacity-60 line-through text-[10px]">{formatCurrency(frame.price)}</span>
+                        <span className="font-normal opacity-60 line-through text-[11px]">{formatCurrency(frame.price)}</span>
                         <span className="font-bold text-red-600 text-xs">{formatCurrency(effectivePrice)}</span>
                     </div>
                 ) : (
@@ -49,12 +49,12 @@ export const Step1Frame: React.FC<{ config: FrameConfig; setConfig: (c: FrameCon
                 )}
                 
                 {isSale && (
-                    <span className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded shadow-sm font-bold whitespace-nowrap z-10">SALE</span>
+                    <span className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded shadow-sm font-bold whitespace-nowrap z-10">SALE</span>
                 )}
                 {frame.id === 'lg' && !isSale && (
-                    <span className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-[10px] px-1.5 py-0.5 rounded text-yellow-900 font-bold whitespace-nowrap z-10">{t('studio.most_popular')}</span>
+                    <span className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-[10px] px-1.5 py-0.5 rounded shadow-sm text-yellow-900 font-bold whitespace-nowrap z-10">{t('studio.most_popular')}</span>
                 )}
-                {frame.stock === 0 && <span className="absolute top-0 right-0 bg-red-500 text-white text-[8px] px-1 rounded-bl">{t('studio.out_of_stock')}</span>}
+                {frame.stock === 0 && <span className="absolute top-0 right-0 bg-red-500 text-white text-[10px] px-1 rounded-bl">{t('studio.out_of_stock')}</span>}
                 </button>
             );
           })}
@@ -62,7 +62,7 @@ export const Step1Frame: React.FC<{ config: FrameConfig; setConfig: (c: FrameCon
 
         {selectedFrame && selectedFrame.colors && selectedFrame.colors.length > 0 && (
             <div className="mt-4 pt-4 border-t border-gray-100">
-                <h4 className="font-semibold text-sm text-gray-800 mb-2">{t('studio.frame_color')}</h4>
+                <h4 className="font-bold text-xs text-gray-500 uppercase mb-2">{t('studio.frame_color')}</h4>
                 <div className="flex gap-3 flex-wrap">
                     {selectedFrame.colors.map(color => {
                         const getColorStyle = (c: string) => {

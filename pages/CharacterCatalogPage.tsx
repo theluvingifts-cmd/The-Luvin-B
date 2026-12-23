@@ -285,11 +285,11 @@ export const CharacterCatalogPage: React.FC = () => {
                 <div className="container mx-auto px-6">
                     <div className="max-w-4xl">
                         <div className="flex items-center gap-3 mb-3">
-                            <span className="text-[10px] font-black text-primary uppercase tracking-[0.3em] block">
+                            <span className="text-[11px] font-black text-primary uppercase tracking-[0.3em] block">
                                 {t('catalog.catalog_bulk_title')}
                             </span>
                             {bulkCharacters.length > 0 && (
-                                <span className="bg-pink-100 text-primary text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
+                                <span className="bg-pink-100 text-primary text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
                                     {t('catalog.planning_badge', { count: bulkCharacters.length })}
                                 </span>
                             )}
@@ -343,9 +343,9 @@ export const CharacterCatalogPage: React.FC = () => {
                                 title={t('catalog.tagging_gender')}
                             >
                                 <Tag className={`w-4 h-4 ${isTaggingMode ? 'fill-current' : ''}`} />
-                                <div className="flex flex-col items-start leading-none">
-                                    <span className="text-[10px] font-black uppercase tracking-widest">{t('catalog.tagging_gender')}</span>
-                                    <span className={`text-[7px] font-bold uppercase opacity-80 ${isTaggingMode ? 'text-white' : 'text-gray-400'}`}>
+                                <div className="flex flex-col items-start leading-tight">
+                                    <span className="text-[11px] font-black uppercase tracking-widest">{t('catalog.tagging_gender')}</span>
+                                    <span className={`text-[10px] font-bold uppercase opacity-80 ${isTaggingMode ? 'text-white' : 'text-gray-400'}`}>
                                         {isTaggingMode ? t('catalog.tagging_on') : t('catalog.tagging_off')}
                                     </span>
                                 </div>
@@ -366,14 +366,14 @@ export const CharacterCatalogPage: React.FC = () => {
                                 <button 
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`whitespace-nowrap px-5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-gray-400 hover:text-gray-900 hover:bg-gray-50'}`}
+                                    className={`whitespace-nowrap px-5 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all ${activeTab === tab.id ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-gray-400 hover:text-gray-900 hover:bg-gray-50'}`}
                                 >
                                     {tab.label}
                                 </button>
                             ))}
                         </div>
                         {/* Gender Quick Filter */}
-                        <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-[0.2em] text-gray-400 border-t border-gray-50 pt-4">
+                        <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 border-t border-gray-50 pt-4">
                             <span className="shrink-0 flex items-center gap-1.5">
                                 <Users className="w-3 h-3" />
                                 {t('catalog.filter_gender')}
@@ -408,10 +408,10 @@ export const CharacterCatalogPage: React.FC = () => {
                         ))}
                     </div>
                 ) : filteredParts.length === 0 && viewMode !== 'bulk' ? (
-                    <div className="text-center py-24 bg-white rounded-[3rem] border border-dashed border-gray-200">
+                    <div className="text-center py-24 bg-white rounded-[2.5rem] border border-dashed border-gray-200">
                         <div className="text-4xl mb-4">🔍</div>
                         <h3 className="font-bold text-gray-900 uppercase">{t('catalog.no_parts_found')}</h3>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-2">{t('catalog.try_other_keywords')}</p>
+                        <p className="text-[11px] text-gray-400 font-bold uppercase tracking-widest mt-2">{t('catalog.try_other_keywords')}</p>
                     </div>
                 ) : viewMode === 'grid' ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6">
@@ -419,7 +419,7 @@ export const CharacterCatalogPage: React.FC = () => {
                             <div 
                                 key={part.id}
                                 onClick={() => toggleSelect(part.id)}
-                                className={`group relative bg-white p-4 rounded-[2rem] border-2 transition-all cursor-pointer hover:shadow-xl hover:shadow-pink-100/30 ${selectedIds.includes(part.id) ? 'border-primary shadow-lg shadow-primary/10' : 'border-gray-50 shadow-sm'} ${isPartOutOfStock(part) ? 'opacity-60 grayscale' : ''}`}
+                                className={`group relative bg-white p-4 rounded-[2.5rem] border-2 transition-all cursor-pointer hover:shadow-xl hover:shadow-pink-100/30 ${selectedIds.includes(part.id) ? 'border-primary shadow-lg shadow-primary/10' : 'border-gray-50 shadow-sm'} ${isPartOutOfStock(part) ? 'opacity-60 grayscale' : ''}`}
                             >
                                 {/* Selection Indicator */}
                                 {selectedIds.includes(part.id) && (
@@ -442,11 +442,11 @@ export const CharacterCatalogPage: React.FC = () => {
                                     </button>
                                 </div>
                                 <div className="space-y-1">
-                                    <p className="text-[9px] font-black text-gray-300 uppercase tracking-tighter truncate">{part.type}</p>
+                                    <p className="text-[10px] font-black text-gray-300 uppercase tracking-tighter truncate">{part.type}</p>
                                     <h4 className="text-xs font-black text-gray-900 uppercase truncate leading-tight group-hover:text-primary transition-colors">{part.name}</h4>
                                     <div className="flex items-center justify-between pt-2">
                                         <div className="flex flex-col">
-                                            <span className="text-[10px] font-mono font-bold text-gray-400 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
+                                            <span className="text-[11px] font-mono font-bold text-gray-400 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">
                                                 #{part.id}
                                             </span>
                                             <div className="flex flex-col gap-1.5 mt-2">
@@ -454,19 +454,19 @@ export const CharacterCatalogPage: React.FC = () => {
                                                     <div className="grid grid-cols-3 gap-1 p-1 bg-gray-50 rounded-lg border border-gray-100 shadow-inner">
                                                         <button 
                                                             onClick={(e) => handleOverrideGender(part.id, 'male', e)}
-                                                            className={`py-1 rounded-md text-[7px] font-black uppercase transition-all ${partOverrides[part.id] === 'male' ? 'bg-blue-500 text-white shadow-md shadow-blue-200' : 'text-gray-400 hover:bg-white'}`}
+                                                            className={`py-1 rounded-md text-[10px] font-black uppercase transition-all ${partOverrides[part.id] === 'male' ? 'bg-blue-500 text-white shadow-md shadow-blue-200' : 'text-gray-400 hover:bg-white'}`}
                                                         >
                                                             {t('catalog.male')}
                                                         </button>
                                                         <button 
                                                             onClick={(e) => handleOverrideGender(part.id, 'female', e)}
-                                                            className={`py-1 rounded-md text-[7px] font-black uppercase transition-all ${partOverrides[part.id] === 'female' ? 'bg-pink-500 text-white shadow-md shadow-pink-200' : 'text-gray-400 hover:bg-white'}`}
+                                                            className={`py-1 rounded-md text-[10px] font-black uppercase transition-all ${partOverrides[part.id] === 'female' ? 'bg-pink-500 text-white shadow-md shadow-pink-200' : 'text-gray-400 hover:bg-white'}`}
                                                         >
                                                             {t('catalog.female')}
                                                         </button>
                                                         <button 
                                                             onClick={(e) => handleOverrideGender(part.id, 'unisex', e)}
-                                                            className={`py-1 rounded-md text-[7px] font-black uppercase transition-all ${partOverrides[part.id] === 'unisex' ? 'bg-gray-400 text-white' : 'text-gray-400 hover:bg-white'}`}
+                                                            className={`py-1 rounded-md text-[10px] font-black uppercase transition-all ${partOverrides[part.id] === 'unisex' ? 'bg-gray-400 text-white' : 'text-gray-400 hover:bg-white'}`}
                                                         >
                                                             {t('common.all') || 'All'}
                                                         </button>
@@ -479,12 +479,12 @@ export const CharacterCatalogPage: React.FC = () => {
                                                             'bg-gray-50 border-gray-100 text-gray-400'
                                                         }`}>
                                                             {partOverrides[part.id] && <Star className="w-2 h-2 fill-current" />}
-                                                            <span className="text-[7px] font-black uppercase">
+                                                            <span className="text-[10px] font-black uppercase">
                                                                 {inferGender(part) === 'male' ? t('catalog.male') : inferGender(part) === 'female' ? t('catalog.female') : t('catalog.unisex')} {partOverrides[part.id] ? '(Note)' : '(AI)'}
                                                             </span>
                                                         </div>
                                                         {part.stock !== undefined && (
-                                                            <span className={`text-[8px] font-bold ${part.stock > 10 ? 'text-green-400' : !isPartOutOfStock(part) ? 'text-orange-400' : 'text-red-400'}`}>
+                                                            <span className={`text-[10px] font-bold ${part.stock > 10 ? 'text-green-400' : !isPartOutOfStock(part) ? 'text-orange-400' : 'text-red-400'}`}>
                                                                 • {!isPartOutOfStock(part) ? t('catalog.in_stock', { count: part.stock }) : t('catalog.out_of_stock')}
                                                             </span>
                                                         )}
@@ -505,15 +505,15 @@ export const CharacterCatalogPage: React.FC = () => {
                         ))}
                     </div>
                 ) : viewMode === 'list' ? (
-                    <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+                    <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
                         <table className="w-full text-left">
                             <thead>
                                  <tr className="bg-gray-50 border-b border-gray-100">
-                                     <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('catalog.table_product')}</th>
-                                     <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest hidden sm:table-cell">{t('catalog.table_type')}</th>
-                                     <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('catalog.table_id')}</th>
-                                     <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('catalog.table_stock')}</th>
-                                     <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">{t('catalog.table_actions')}</th>
+                                     <th className="px-6 py-4 text-[11px] font-black text-gray-400 uppercase tracking-widest">{t('catalog.table_product')}</th>
+                                     <th className="px-6 py-4 text-[11px] font-black text-gray-400 uppercase tracking-widest hidden sm:table-cell">{t('catalog.table_type')}</th>
+                                     <th className="px-6 py-4 text-[11px] font-black text-gray-400 uppercase tracking-widest">{t('catalog.table_id')}</th>
+                                     <th className="px-6 py-4 text-[11px] font-black text-gray-400 uppercase tracking-widest">{t('catalog.table_stock')}</th>
+                                     <th className="px-6 py-4 text-[11px] font-black text-gray-400 uppercase tracking-widest text-right">{t('catalog.table_actions')}</th>
                                  </tr>
                             </thead>
                             <tbody>
@@ -530,20 +530,20 @@ export const CharacterCatalogPage: React.FC = () => {
                                                 </div>
                                                 <div className="flex flex-col">
                                                     <span className="text-sm font-bold text-gray-900 uppercase leading-none mb-1">{part.name}</span>
-                                                    <span className={`text-[8px] font-black uppercase ${inferGender(part) === 'female' ? 'text-pink-400' : inferGender(part) === 'male' ? 'text-blue-400' : 'text-gray-300'}`}>
+                                                    <span className={`text-[10px] font-black uppercase ${inferGender(part) === 'female' ? 'text-pink-400' : inferGender(part) === 'male' ? 'text-blue-400' : 'text-gray-300'}`}>
                                                         {inferGender(part) === 'male' ? t('catalog.male') : inferGender(part) === 'female' ? t('catalog.female') : t('catalog.unisex')}
                                                     </span>
                                                 </div>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 hidden sm:table-cell">
-                                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{part.type}</span>
+                                            <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest">{part.type}</span>
                                         </td>
                                         <td className="px-6 py-4">
                                             <span className="text-xs font-mono font-bold text-gray-500">#{part.id}</span>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className={`text-[10px] font-black uppercase text-gray-900`}>
+                                            <span className={`text-[11px] font-black uppercase text-gray-900`}>
                                                 {part.stock !== undefined ? t('catalog.in_stock', { count: part.stock }) : (language === 'vi' ? 'Liên hệ' : 'Contact')}
                                             </span>
                                         </td>
@@ -568,7 +568,7 @@ export const CharacterCatalogPage: React.FC = () => {
                 ) : (
                     <div className="space-y-8 animate-fade-in">
                         {/* Bulk Controls */}
-                        <div className="bg-white p-8 rounded-[3rem] border border-gray-100 shadow-sm space-y-8">
+                        <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm space-y-8">
                             <div className="flex items-center gap-2">
                                 <div className="w-2 h-6 bg-primary rounded-full"></div>
                                 <h3 className="text-lg font-black text-gray-900 uppercase">{t('catalog.bulk_planner.title')}</h3>
@@ -577,7 +577,7 @@ export const CharacterCatalogPage: React.FC = () => {
                             {/* Population Settings */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-blue-500 uppercase tracking-widest block">{t('catalog.bulk_planner.male_qty')}</label>
+                                    <label className="text-[11px] font-black text-blue-500 uppercase tracking-widest block">{t('catalog.bulk_planner.male_qty')}</label>
                                     <input 
                                         type="number" 
                                         value={bulkConfig.male} 
@@ -586,7 +586,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-pink-500 uppercase tracking-widest block">{t('catalog.bulk_planner.female_qty')}</label>
+                                    <label className="text-[11px] font-black text-pink-500 uppercase tracking-widest block">{t('catalog.bulk_planner.female_qty')}</label>
                                     <input 
                                         type="number" 
                                         value={bulkConfig.female} 
@@ -595,7 +595,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">{t('catalog.bulk_planner.leg_type')}</label>
+                                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest block">{t('catalog.bulk_planner.leg_type')}</label>
                                     <select 
                                         value={bulkConfig.legType}
                                         onChange={(e) => setBulkConfig(prev => ({ ...prev, legType: e.target.value as any }))}
@@ -627,8 +627,8 @@ export const CharacterCatalogPage: React.FC = () => {
                                             return (
                                                 <div key={field.key} className="space-y-1">
                                                     <div className="flex justify-between items-center px-1">
-                                                        <label className="text-[9px] font-black text-gray-400 uppercase">{field.label}</label>
-                                                        <span className="text-[7px] font-bold text-blue-400 animate-pulse">{t('catalog.bulk_planner.click_to_select')}</span>
+                                                        <label className="text-[10px] font-black text-gray-400 uppercase">{field.label}</label>
+                                                        <span className="text-[10px] font-bold text-blue-400 animate-pulse">{t('catalog.bulk_planner.click_to_select')}</span>
                                                     </div>
                                                     <button 
                                                         onClick={() => setOpenPicker({ type: field.type, gender: 'male' })}
@@ -638,8 +638,8 @@ export const CharacterCatalogPage: React.FC = () => {
                                                             {part ? <img src={part.imageUrl} className="max-w-full max-h-full object-contain" alt="" /> : <RefreshCw className="w-4 h-4 text-gray-300" />}
                                                         </div>
                                                         <div className="flex-grow min-w-0">
-                                                            <div className="text-[10px] font-black text-gray-900 truncate uppercase">{part?.name || t('catalog.bulk_planner.random')}</div>
-                                                            <div className="text-[8px] font-mono font-bold text-gray-400">{part ? `#${part.id}` : t('catalog.bulk_planner.ai_generated')}</div>
+                                                            <div className="text-[11px] font-black text-gray-900 truncate uppercase">{part?.name || t('catalog.bulk_planner.random')}</div>
+                                                            <div className="text-[10px] font-mono font-bold text-gray-400">{part ? `#${part.id}` : t('catalog.bulk_planner.ai_generated')}</div>
                                                         </div>
                                                     </button>
                                                 </div>
@@ -666,8 +666,8 @@ export const CharacterCatalogPage: React.FC = () => {
                                             return (
                                                 <div key={field.key} className="space-y-1">
                                                     <div className="flex justify-between items-center px-1">
-                                                        <label className="text-[9px] font-black text-gray-400 uppercase">{field.label}</label>
-                                                        <span className="text-[7px] font-bold text-pink-400 animate-pulse">{t('catalog.bulk_planner.click_to_select')}</span>
+                                                        <label className="text-[10px] font-black text-gray-400 uppercase">{field.label}</label>
+                                                        <span className="text-[10px] font-bold text-pink-400 animate-pulse">{t('catalog.bulk_planner.click_to_select')}</span>
                                                     </div>
                                                     <button 
                                                         onClick={() => setOpenPicker({ type: field.type, gender: 'female' })}
@@ -677,8 +677,8 @@ export const CharacterCatalogPage: React.FC = () => {
                                                             {part ? <img src={part.imageUrl} className="max-w-full max-h-full object-contain" alt="" /> : <RefreshCw className="w-4 h-4 text-gray-300" />}
                                                         </div>
                                                         <div className="flex-grow min-w-0">
-                                                            <div className="text-[10px] font-black text-gray-900 truncate uppercase">{part?.name || t('catalog.bulk_planner.random')}</div>
-                                                            <div className="text-[8px] font-mono font-bold text-gray-400">{part ? `#${part.id}` : t('catalog.bulk_planner.ai_generated')}</div>
+                                                            <div className="text-[11px] font-black text-gray-900 truncate uppercase">{part?.name || t('catalog.bulk_planner.random')}</div>
+                                                            <div className="text-[10px] font-mono font-bold text-gray-400">{part ? `#${part.id}` : t('catalog.bulk_planner.ai_generated')}</div>
                                                         </div>
                                                     </button>
                                                 </div>
@@ -693,7 +693,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                 {bulkCharacters.length > 0 && (
                                     <button 
                                         onClick={() => setBulkCharacters([])}
-                                        className="px-6 py-4 bg-gray-50 text-gray-400 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-red-50 hover:text-red-500 transition-all flex items-center gap-2"
+                                        className="px-6 py-4 bg-gray-50 text-gray-400 rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-red-50 hover:text-red-500 transition-all flex items-center gap-2"
                                     >
                                         <Trash2 className="w-4 h-4" />
                                         {t('catalog.bulk_planner.clear_btn')}
@@ -702,7 +702,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                 <button 
                                     onClick={generateBulk}
                                     disabled={isGenerating}
-                                    className={`px-12 py-4 bg-primary text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 ${isGenerating ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                    className={`px-12 py-4 bg-primary text-white rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 ${isGenerating ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
                                     <RefreshCw className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
                                     {isGenerating ? (language === 'vi' ? 'Đang khởi tạo...' : 'Generating...') : t('catalog.bulk_planner.generate_btn')}
@@ -718,7 +718,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                     <h3 className="text-sm font-black text-gray-900 uppercase tracking-widest">{t('catalog.bulk_planner.character_list_preview', { count: bulkCharacters.length })}</h3>
                                     <button 
                                         onClick={handleCopyBulkIds}
-                                        className="flex items-center gap-2 text-[10px] font-black text-primary uppercase tracking-widest hover:underline"
+                                        className="flex items-center gap-2 text-[11px] font-black text-primary uppercase tracking-widest hover:underline"
                                     >
                                         <Download className="w-3 h-3" />
                                         {t('catalog.bulk_planner.copied_id_list')}
@@ -736,7 +736,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                                 transition={{ delay: index * 0.02 }}
                                                 className="relative group bg-white border border-gray-100 rounded-3xl p-3 shadow-sm hover:shadow-lg transition-all"
                                             >
-                                                <div className="absolute top-2 left-2 z-10 w-5 h-5 bg-gray-900 text-white text-[8px] font-black rounded-full flex items-center justify-center">
+                                                <div className="absolute top-2 left-2 z-10 w-5 h-5 bg-gray-900 text-white text-[10px] font-black rounded-full flex items-center justify-center">
                                                     {index + 1}
                                                 </div>
                                                 <div className="aspect-[4/5] bg-gray-50 rounded-2xl relative overflow-hidden flex flex-col items-center justify-center p-2">
@@ -749,7 +749,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                                 </div>
                                                 <div className="mt-3 space-y-1">
                                                     <div className="flex justify-between items-center">
-                                                        <span className={`text-[8px] font-black uppercase ${index < bulkConfig.male ? 'text-blue-500' : 'text-pink-500'}`}>
+                                                        <span className={`text-[10px] font-black uppercase ${index < bulkConfig.male ? 'text-blue-500' : 'text-pink-500'}`}>
                                                             {index < bulkConfig.male ? t('catalog.male') : t('catalog.female')}
                                                         </span>
                                                         <button 
@@ -788,7 +788,7 @@ export const CharacterCatalogPage: React.FC = () => {
                             </div>
                         )}
                         {!bulkCharacters.length && (
-                            <div className="text-center py-24 bg-white rounded-[3rem] border border-dashed border-gray-200">
+                            <div className="text-center py-24 bg-white rounded-[2.5rem] border border-dashed border-gray-200">
                                 <div className="text-4xl mb-4">🏠</div>
                                 <h3 className="font-bold text-gray-900 uppercase max-w-lg mx-auto px-6">{t('catalog.bulk_planner.list_not_generated_yet')}</h3>
                             </div>
@@ -807,19 +807,19 @@ export const CharacterCatalogPage: React.FC = () => {
                             </div>
                             <div>
                                 <h4 className="text-sm font-black text-white uppercase tracking-tight">{t('catalog.selected_items', { count: selectedIds.length })}</h4>
-                                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">{t('catalog.ready_to_send_wholesale')}</p>
+                                <p className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">{t('catalog.ready_to_send_wholesale')}</p>
                             </div>
                         </div>
                         <div className="flex gap-2 w-full sm:w-auto">
                             <button 
                                 onClick={handleCopySelection}
-                                className="flex-1 sm:flex-none px-6 py-3 bg-white/10 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/20 transition-all border border-white/5"
+                                className="flex-1 sm:flex-none px-6 py-3 bg-white/10 text-white rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-white/20 transition-all border border-white/5"
                             >
                                 {language === 'vi' ? 'Sao chép list ID' : 'Copy selected IDs'}
                             </button>
                             <button 
                                 onClick={handleShareZalo}
-                                className="flex-1 sm:flex-none px-6 py-3 bg-primary text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:brightness-105 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+                                className="flex-1 sm:flex-none px-6 py-3 bg-primary text-white rounded-xl text-[11px] font-black uppercase tracking-widest hover:brightness-105 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
                             >
                                 <MessageSquare className="w-4 h-4 fill-current" />
                                 {language === 'vi' ? 'Gửi qua Zalo' : 'Send via Zalo'}
@@ -851,7 +851,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                 <h4 className="text-sm font-black text-white uppercase tracking-tight">
                                     {bulkCharacters.length} {language === 'vi' ? 'Nhân vật sỉ' : 'Bulk characters'}
                                 </h4>
-                                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+                                <p className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">
                                     {language === 'vi' ? 'Hoàn tất danh sách linh kiện' : 'Complete parts list'}
                                 </p>
                             </div>
@@ -859,7 +859,7 @@ export const CharacterCatalogPage: React.FC = () => {
                         <div className="flex gap-2">
                              <button 
                                 onClick={handleCopyBulkIds}
-                                className="px-6 py-3 bg-primary text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:brightness-105 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+                                className="px-6 py-3 bg-primary text-white rounded-xl text-[11px] font-black uppercase tracking-widest hover:brightness-105 transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
                             >
                                 <Download className="w-4 h-4" />
                                 {language === 'vi' ? 'Lưu list linh kiện' : 'Save parts list'}
@@ -885,7 +885,7 @@ export const CharacterCatalogPage: React.FC = () => {
                     <motion.div 
                         initial={{ opacity: 0, scale: 0.9, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        className="bg-white w-full max-w-4xl max-h-[80vh] rounded-[3rem] shadow-2xl overflow-hidden flex flex-col"
+                        className="bg-white w-full max-w-4xl max-h-[80vh] rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col"
                     >
                         <div className="px-8 py-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="flex items-center gap-3">
@@ -905,7 +905,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                         placeholder={language === 'vi' ? 'Tìm kiếm...' : 'Search...'} 
                                         value={pickerSearch}
                                         onChange={(e) => setPickerSearch(e.target.value)}
-                                        className="pl-8 pr-4 py-2 bg-gray-50 border border-gray-100 rounded-xl text-[10px] font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 w-48"
+                                        className="pl-8 pr-4 py-2 bg-gray-50 border border-gray-100 rounded-xl text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 w-48"
                                     />
                                 </div>
                                 <button onClick={() => { setOpenPicker(null); setPickerSearch(''); }} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
@@ -931,7 +931,7 @@ export const CharacterCatalogPage: React.FC = () => {
                                     className="aspect-square rounded-3xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center p-4 hover:border-primary hover:bg-primary/5 transition-all group"
                                 >
                                     <RefreshCw className="w-8 h-8 text-gray-300 group-hover:text-primary transition-colors mb-2" />
-                                    <span className="text-[9px] font-black text-gray-400 uppercase group-hover:text-primary">{t('catalog.bulk_planner.random')}</span>
+                                    <span className="text-[10px] font-black text-gray-400 uppercase group-hover:text-primary">{t('catalog.bulk_planner.random')}</span>
                                 </button>
 
                                 {allParts
@@ -963,12 +963,12 @@ export const CharacterCatalogPage: React.FC = () => {
                                                 <img src={part.imageUrl} className="max-h-full max-w-full object-contain group-hover:scale-110 transition-transform" alt="" />
                                             </div>
                                             <div className="w-full text-center">
-                                                <div className="text-[8px] font-black text-gray-900 truncate uppercase">{part.name}</div>
-                                                <div className="text-[7px] font-mono font-bold text-gray-400 truncate">#{part.id}</div>
+                                                <div className="text-[10px] font-black text-gray-900 truncate uppercase">{part.name}</div>
+                                                <div className="text-[10px] font-mono font-bold text-gray-400 truncate">#{part.id}</div>
                                             </div>
                                             {part.stock === 0 && (
                                                 <div className="absolute inset-0 bg-white/20 flex items-center justify-center rounded-3xl">
-                                                    <span className="bg-red-500 text-white text-[7px] font-black px-1.5 py-0.5 rounded-full uppercase">{t('catalog.out_of_stock')}</span>
+                                                    <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full uppercase">{t('catalog.out_of_stock')}</span>
                                                 </div>
                                             )}
                                         </button>

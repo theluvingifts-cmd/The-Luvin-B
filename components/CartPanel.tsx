@@ -60,7 +60,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
             <div className="px-4 py-3 bg-gray-50 border-b border-gray-100">
                  {remaining > 0 ? (
                     <div className="space-y-1.5">
-                        <p className="text-[10px] sm:text-xs text-gray-600" dangerouslySetInnerHTML={{ __html: t('cart.add_more_for_freeship').replace('{amount}', formatCurrency(remaining)) }} />
+                        <p className="text-[11px] sm:text-xs text-gray-600" dangerouslySetInnerHTML={{ __html: t('cart.add_more_for_freeship').replace('{amount}', formatCurrency(remaining)) }} />
                         <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
                             <div className="h-full bg-green-500 transition-all duration-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" style={{width: `${percentage}%`}}></div>
                         </div>
@@ -109,7 +109,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
                             </div>
                         </>
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[10px] text-gray-400">No Img</div>
+                        <div className="w-full h-full flex items-center justify-center text-[11px] text-gray-400">No Img</div>
                       )}
                   </div>
                   <div className="flex-grow min-w-0">
@@ -118,7 +118,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
                         ? (item.draggableItems && item.draggableItems[0] ? (allParts[item.draggableItems[0].partId]?.name || 'Linh kiện lẻ') : 'Linh kiện lẻ') 
                         : t('cart.custom_lego_frame')}
                     </h3>
-                    <p className="text-[10px] sm:text-xs text-gray-500 truncate mb-1">
+                    <p className="text-[11px] sm:text-xs text-gray-500 truncate mb-1">
                       {item.frameId === 'accessory-only' ? 'Mua lẻ phụ kiện / dịch vụ thêm' : frame.name}
                     </p>
                     {(() => {
@@ -130,10 +130,10 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
                         if (!hasGalleryInfo) return null;
                         return (
                             <div className="flex gap-2 mb-1 flex-wrap">
-                                {counts.photoFrameCount > 0 && <span className="text-[9px] bg-pink-50 text-pink-600 px-1.5 rounded-md font-bold">{counts.photoFrameCount} Khung ảnh</span>}
-                                {counts.lightCount > 0 && <span className="text-[9px] bg-blue-50 text-blue-600 px-1.5 rounded-md font-bold">{counts.lightCount} Đèn led</span>}
+                                {counts.photoFrameCount > 0 && <span className="text-[10px] bg-pink-50 text-pink-600 px-1.5 rounded-md font-bold">{counts.photoFrameCount} Khung ảnh</span>}
+                                {counts.lightCount > 0 && <span className="text-[10px] bg-blue-50 text-blue-600 px-1.5 rounded-md font-bold">{counts.lightCount} Đèn led</span>}
                                 {item.galleryOptions?.assembly && (
-                                    <span className={`text-[9px] px-1.5 rounded-md font-bold ${item.galleryOptions.assembly === 'pre-assembled' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'}`}>
+                                    <span className={`text-[10px] px-1.5 rounded-md font-bold ${item.galleryOptions.assembly === 'pre-assembled' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'}`}>
                                         {item.galleryOptions.assembly === 'pre-assembled' ? 'Hoàn thiện' : 'Tự lắp'}
                                     </span>
                                 )}
@@ -161,7 +161,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                       </button>
                       {item.frameId !== 'accessory-only' && (
-                          <button onClick={() => onEditItem(index)} className="text-blue-500 text-[10px] font-black uppercase tracking-tighter hover:text-blue-700 transition-colors">{t('cart.edit')}</button>
+                          <button onClick={() => onEditItem(index)} className="text-blue-500 text-[11px] font-black uppercase tracking-tighter hover:text-blue-700 transition-colors">{t('cart.edit')}</button>
                       )}
                   </div>
                 </div>
@@ -173,7 +173,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
           {hasCustomPrint && (
               <div className="bg-amber-50 border border-amber-100 rounded-lg p-2 flex gap-2 items-start animate-fade-in">
                   <span className="text-sm">⚠️</span>
-                  <p className="text-[10px] text-amber-800 font-medium leading-tight">{t('studio.custom_print_notice')}</p>
+                  <p className="text-[11px] text-amber-800 font-medium leading-tight">{t('studio.custom_print_notice')}</p>
               </div>
           )}
           <div className="flex justify-between items-end">

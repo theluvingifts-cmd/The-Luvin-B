@@ -230,8 +230,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
                         {/* Overlay with template name hidden as requested */}
                         {false && currentHeroTemplate && (
                             <div className="absolute bottom-4 right-4 lg:hidden bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-white/50 shadow-lg max-w-[150px]">
-                                <h3 className="font-bold text-gray-900 text-[10px] truncate leading-tight">{currentHeroTemplate.name}</h3>
-                                <p className="text-[8px] text-luvin-pink font-extrabold uppercase tracking-widest mt-0.5 opacity-80">Chỉnh mẫu</p>
+                                <h3 className="font-bold text-gray-900 text-[11px] truncate leading-tight">{currentHeroTemplate.name}</h3>
+                                <p className="text-[10px] text-luvin-pink font-extrabold uppercase tracking-widest mt-0.5 opacity-80">Chỉnh mẫu</p>
                             </div>
                         )}
                     </motion.div>
@@ -272,7 +272,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
                       <div key={i} className="flex flex-col items-center text-center p-4 group hover:bg-gray-50 rounded-2xl transition-colors duration-300">
                           <span className="text-3xl mb-3 group-hover:scale-110 transition-transform">{feature.icon}</span>
                           <h4 className="font-bold text-gray-900 text-sm mb-1 uppercase tracking-tighter">{feature.title}</h4>
-                          <p className="text-[10px] text-gray-400 font-bold leading-tight max-w-[120px] mx-auto uppercase">{feature.desc}</p>
+                          <p className="text-[11px] text-gray-400 font-bold leading-tight max-w-[120px] mx-auto uppercase">{feature.desc}</p>
                       </div>
                   ))}
               </div>
@@ -310,11 +310,11 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
                       >
                           <div className="relative aspect-[3/4] overflow-hidden bg-gray-50">
                               <FadeInImage src={item.imageUrl} alt={item.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                              <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-2 py-0.5 rounded-full text-[8px] font-black text-primary uppercase shadow-sm">✨ {t('common.customize')}</div>
+                              <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-2 py-0.5 rounded-full text-[10px] font-black text-primary uppercase shadow-sm">✨ {t('common.customize')}</div>
                           </div>
                           <div className="p-4 flex flex-col flex-grow text-center">
                               <h3 className="font-bold text-sm text-gray-800 group-hover:text-primary transition-colors line-clamp-1 mb-2">{item.name}</h3>
-                              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-auto">{t('home.unique_design')}</p>
+                              <p className="text-[11px] text-gray-400 font-bold uppercase tracking-widest mt-auto">{t('home.unique_design')}</p>
                           </div>
                       </motion.div>
                   ))}
@@ -372,7 +372,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
             <div className="container mx-auto px-6">
                 <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
                     <div className="text-left">
-                        <span className="text-primary font-bold tracking-widest text-[10px] uppercase mb-2 block">— New Collection</span>
+                        <span className="text-primary font-bold tracking-widest text-[11px] uppercase mb-2 block">— New Collection</span>
                         <h2 className="font-heading text-4xl md:text-5xl font-bold text-gray-900 mb-2">{t('home.gallery_title')}</h2>
                         <p className="text-gray-500 text-sm max-w-lg">{t('home.gallery_desc')}</p>
                     </div>
@@ -404,7 +404,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
                             </div>
                             <div className="p-6 text-center">
                                 <h3 className="font-bold text-gray-900 group-hover:text-primary transition-colors line-clamp-1">{item.name}</h3>
-                                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.2em] mt-2 italic">Minimalist Art</p>
+                                <p className="text-[11px] text-gray-400 font-bold uppercase tracking-[0.2em] mt-2 italic">Minimalist Art</p>
                             </div>
                         </motion.div>
                     ))}

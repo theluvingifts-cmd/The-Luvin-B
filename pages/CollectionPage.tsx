@@ -5,7 +5,7 @@ import { CollectionTemplate, FrameConfig, FrameOption, LegoPart, Page, Draggable
 import { Scissors } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { COLLECTION_TEMPLATES } from '../constants';
-import { calculatePrice, formatCurrency, CHARACTER_BASE_PRICE, getEffectivePrice, isPartOutOfStock, getPartImageUrl } from '../utils/pricing';
+import { type PriceBreakdownItem, calculatePrice, formatCurrency, CHARACTER_BASE_PRICE, getEffectivePrice, isPartOutOfStock, getPartImageUrl } from '../utils/pricing';
 import { slugify, getGalleryCounts, safeClone } from '../utils/helpers';
 import { findConceptIndex, getOrderPreviewImage } from '../utils/concept';
 import { CONSULT_ZALO_URL, PURCHASING_ENABLED } from '../config/purchasing';
@@ -662,7 +662,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         setEditingCharacterId(null);
     };
 
-    const { currentPrice, originalPrice } = useMemo(() => {
+    const { currentPrice, originalPrice, currentChoices = [] } = useMemo(() => {
         if (!customConfig || !selectedTemplate) return { currentPrice: 0, originalPrice: 0 };
         
         // Stabilize price during initial load
@@ -673,28 +673,17 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
         const { totalPrice, priceBreakdown } = calculatePrice(customConfig, allParts, frames, displayTemplates, selectedTemplate.id);
         const originalPrice = priceBreakdown.reduce((sum, item) => sum + (item.originalValue ?? item.value), 0);
-        return { currentPrice: totalPrice, originalPrice };
+        return { currentPrice: totalPrice, originalPrice, currentChoices: priceBreakdown };
     }, [customConfig, selectedTemplate, allParts, frames, displayTemplates, isLoadingParts]);
 
-    // Mở studio với đúng những gì khách đang chọn trong popup (kiểu, khung, nhân vật...).
-    // Bản sao JSON tách các object dùng chung, để bản nháp studio lưu lại không bị mất chi tiết.
-    const handleCustomizeInStudio = () => {
-        if (!selectedTemplate || !customConfig) return;
-        onCustomize({
-            ...selectedTemplate,
-            config: JSON.parse(JSON.stringify(customConfig)),
-            productLine: customConfig.productLine || selectedTemplate.productLine
-        });
-    };
-
-    const handleContactZalo = (templateName: string, price: number, imageUrl: string) => {
+    const handleContactZalo = (templateName: string, price: number, imageUrl: string, choices: PriceBreakdownItem[] = []) => {
         let fullImageUrl = imageUrl;
         if (imageUrl && !imageUrl.startsWith('http')) {
             const origin = window.location.origin;
             const path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`;
             fullImageUrl = origin + path;
         }
-        const message = `${t('collection.zalo_message_prefix')}${templateName}\n- ${t('studio.price')}: ${formatCurrency(price)}\n- ${t('collection.sample_image')}${fullImageUrl}`;
+        const message = `${t('collection.zalo_message_prefix')}${templateName}${choices.map(item => `\n- ${item.label}`).join('')}\n- ${t('studio.price')}: ${formatCurrency(price)}\n- ${t('collection.sample_image')}${fullImageUrl}`;
         
         const openZalo = () => {
             // Trình duyệt trong app có thể chặn cửa sổ mới: khi đó mở ngay tại trang
@@ -997,6 +986,12 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         }
     };
 
+    // Chỉnh ngay trong khung mẫu, không chuyển sang studio
+    const openCustomize = () => {
+        setIsCustomizing(true);
+        setTimeout(scrollToCustomize, 100); // chờ phần tuỳ chỉnh hiện ra trên điện thoại
+    };
+
     const scrollToNote = () => {
         if (noteSectionRef.current) {
             noteSectionRef.current.scrollIntoView({
@@ -1108,7 +1103,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     />
                                     {selectedTemplate.concepts && selectedTemplate.concepts.length > 0 && (
                                         <div className="flex items-center gap-2 mt-4 px-3 py-1.5 bg-white/90 backdrop-blur-md rounded-2xl border border-pink-100 shadow-lg z-10">
-                                            <span className="text-[10px] font-black text-pink-500 uppercase tracking-widest mr-1">Concept:</span>
+                                            <span className="text-[11px] font-black text-pink-500 uppercase tracking-widest mr-1">Concept:</span>
                                             {selectedTemplate.concepts.map((concept, idx) => (
                                                 <button
                                                     key={concept.id || idx}
@@ -1194,7 +1189,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 ${isCustomizing ? 'bg-white' : 'bg-primary'}`}></span>
                                     <span className={`relative inline-flex rounded-full h-2.5 w-2.5 shadow-lg ${isCustomizing ? 'bg-white' : 'bg-primary'}`}></span>
                                 </span>
-                                <span className="relative text-[11px] font-black uppercase tracking-[0.12em] flex items-center gap-2">
+                                <span className="relative text-[11px] font-black uppercase tracking-[0.12em] whitespace-nowrap flex items-center gap-2">
                                     {isCustomizing ? (t('collection.customizing') || 'ĐANG TÙY CHỈNH') : (t('collection.edit_template') || 'BẤM ĐỂ CHỈNH MẪU')}
                                     <svg className={`w-4 h-4 transition-transform duration-300 ${isCustomizing ? 'rotate-180' : 'animate-bounce text-primary'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M19 9l-7 7-7-7" />
@@ -1219,7 +1214,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                 alt={selectedTemplate.name} 
                                                 className="max-h-48 mx-auto object-contain rounded-xl opacity-50 grayscale" 
                                             />
-                                            <p className="mt-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('collection.select_char_charm')}</p>
+                                            <p className="mt-4 text-[11px] font-black text-gray-400 uppercase tracking-widest">{t('collection.select_char_charm')}</p>
                                         </div>
                                     )}
                                     {(Array.isArray(customConfig.characters) ? customConfig.characters : []).map((char) => (
@@ -1252,7 +1247,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                       <span className="relative block w-2 h-2 rounded-full bg-primary shadow-[0_0_10px_rgba(var(--color-primary),0.8)]"></span>
                                                     </div>
                                                 </div>
-                                                <span className="text-[9px] text-white font-black uppercase tracking-[0.25em]">{t('collection.scroll_to_customize')}</span>
+                                                <span className="text-[10px] text-white font-black uppercase tracking-[0.25em]">{t('collection.scroll_to_customize')}</span>
                                             </div>
                                         )}
                                     </div>
@@ -1263,7 +1258,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                         {/* Ghi chú để dưới ảnh, không che mẫu */}
                         <div className="lg:hidden bg-blue-50/60 border border-blue-100 rounded-2xl p-2.5 flex items-start gap-2.5">
                             <div className="w-5 h-5 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0 text-blue-600 shadow-inner">
-                                <span className="text-[10px]">💡</span>
+                                <span className="text-[11px]">💡</span>
                             </div>
                             <p className="text-[11px] font-semibold leading-relaxed text-blue-900/80">
                                 {selectedTemplate.productLine === 'gallery' ? t('collection.gallery_demo_note') : t('collection.background_demo_note')}
@@ -1276,7 +1271,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 {availableFrames.length > 1 && (
                                     <>
                                         <div className="flex justify-between items-center">
-                                            <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                            <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
                                                 <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
                                                 {t('studio.select_size') || 'Chọn kích thước'}
                                             </h3>
@@ -1290,15 +1285,15 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                     <button
                                                         key={frame.id}
                                                         onClick={() => handleFrameChange(frame.id)}
-                                                        className={`flex flex-col items-center justify-center p-2.5 rounded-2xl border-2 transition-all group relative ${isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-gray-100 bg-white hover:border-gray-200'}`}
+                                                        className={`flex flex-col items-center justify-center px-2.5 py-3.5 rounded-2xl border-2 transition-all group relative ${isSelected ? 'border-primary bg-primary/5 shadow-sm' : 'border-gray-100 bg-white hover:border-gray-200'}`}
                                                     >
                                                         {isRecommended && (
-                                                            <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-primary text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full shadow-sm z-10 whitespace-nowrap">
+                                                            <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] leading-none font-black uppercase px-2 py-1 rounded-full shadow-sm z-10 whitespace-nowrap">
                                                                 {t('collection.recommended') || 'Khuyên dùng'}
                                                             </div>
                                                         )}
-                                                        <span className={`text-[10px] font-black uppercase tracking-tight mb-0.5 leading-none ${isSelected ? 'text-primary' : 'text-gray-900'}`}>{frame.name}</span>
-                                                        <span className={`text-[9px] font-bold ${isSelected ? 'text-primary/70' : 'text-gray-400'}`}>{formatCurrency(frame.price)}</span>
+                                                        <span className={`text-[11px] font-black uppercase tracking-tight mb-0.5 leading-none ${isSelected ? 'text-primary' : 'text-gray-900'}`}>{frame.name}</span>
+                                                        <span className={`text-[10px] font-bold ${isSelected ? 'text-primary/70' : 'text-gray-400'}`}>{formatCurrency(frame.price)}</span>
                                                         {isSelected && (
                                                             <div className="absolute top-1.5 right-1.5">
                                                                 <div className="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_5px_rgba(var(--color-primary),0.5)]"></div>
@@ -1313,7 +1308,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
                                 <div className="flex items-center gap-1.5 mt-1.5 px-1 animate-fade-in text-site-text/60">
                                     <div className="w-1 h-1 rounded-full bg-gray-300"></div>
-                                    <p className="text-[9px] font-bold italic leading-tight">
+                                    <p className="text-[10px] font-bold italic leading-tight">
                                         {t('collection.frame_price_notice') || '* Lưu ý: Đây là giá khung, chưa bao gồm nhân vật, charm và phụ kiện.'}
                                     </p>
                                 </div>
@@ -1329,10 +1324,10 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                             <div className="absolute top-0 left-0 w-1 h-full bg-orange-400"></div>
                                             <span className="text-sm mr-2.5">⚠️</span>
                                             <div className="flex-grow">
-                                                <p className="text-[9px] sm:text-[10px] text-orange-700 font-black leading-tight uppercase tracking-tight mb-0.5">
+                                                <p className="text-[10px] sm:text-[11px] text-orange-700 font-black leading-tight uppercase tracking-tight mb-0.5">
                                                     {t('collection.size_warning') || 'Cảnh báo kích thước'}
                                                 </p>
-                                                <p className="text-[9px] text-orange-600 font-bold leading-normal">
+                                                <p className="text-[10px] text-orange-600 font-bold leading-normal">
                                                     {t('collection.size_warning_desc') || 'Khung nhỏ hơn có thể khiến chữ/ảnh khó nhìn & không thêm được nhiều charm/nhân vật'}
                                                 </p>
                                             </div>
@@ -1354,21 +1349,21 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 <div className="w-7 h-7 rounded-xl bg-white flex items-center justify-center text-blue-500 shadow-sm border border-blue-100/50">
                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                                 </div>
-                                <h4 className="font-black text-[10px] text-blue-900 uppercase tracking-widest">{t('collection.product_includes') || 'Sản phẩm bao gồm:'}</h4>
+                                <h4 className="font-black text-[11px] text-blue-900 uppercase tracking-widest">{t('collection.product_includes') || 'Sản phẩm bao gồm:'}</h4>
                             </div>
                             <div className={`flex flex-wrap gap-2 ${selectedTemplate.productLine === 'gallery' ? 'justify-start' : 'justify-start'}`}>
                                 <div className="flex-1 min-w-[75px] sm:min-w-0 sm:flex-1 flex flex-col items-center p-1.5 bg-white rounded-2xl border border-blue-50/50 shadow-sm transition-all hover:scale-[1.02]">
                                     <span className="text-base mb-0.5">🎁</span>
-                                    <span className="text-[8px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_box')}</span>
+                                    <span className="text-[10px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_box')}</span>
                                 </div>
                                 <div className="flex-1 min-w-[75px] sm:min-w-0 sm:flex-1 flex flex-col items-center p-1.5 bg-white rounded-2xl border border-blue-50/50 shadow-sm transition-all hover:scale-[1.02]">
                                     <span className="text-base mb-0.5">🛍️</span>
-                                    <span className="text-[8px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_bag')}</span>
+                                    <span className="text-[10px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_bag')}</span>
                                 </div>
                                 {!storeConfig?.cardOutOfStock && (
                                     <div className="flex-1 min-w-[75px] sm:min-w-0 sm:flex-1 flex flex-col items-center p-1.5 bg-white rounded-2xl border border-blue-50/50 shadow-sm transition-all hover:scale-[1.02]">
                                         <span className="text-base mb-0.5">✉️</span>
-                                        <span className="text-[8px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_card')}</span>
+                                        <span className="text-[10px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_card')}</span>
                                     </div>
                                 )}
                                 {selectedTemplate.productLine === 'gallery' && (() => {
@@ -1377,13 +1372,13 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                         <>
                                             <div className="flex-1 min-w-[85px] sm:min-w-0 sm:flex-1 flex flex-col items-center p-2 bg-white rounded-2xl border border-blue-50/50 shadow-sm transition-all hover:scale-[1.02]">
                                                 <span className="text-lg mb-1">📸</span>
-                                                <span className="text-[9px] font-black text-blue-800 uppercase text-center leading-tight">
+                                                <span className="text-[10px] font-black text-blue-800 uppercase text-center leading-tight">
                                                     {counts.photoFrameCount} {t('collection.photo_frames') || 'khung ảnh'}
                                                 </span>
                                             </div>
                                             <div className="flex-1 min-w-[85px] sm:min-w-0 sm:flex-1 flex flex-col items-center p-2 bg-white rounded-2xl border border-blue-50/50 shadow-sm transition-all hover:scale-[1.02]">
                                                 <span className="text-lg mb-1">💡</span>
-                                                <span className="text-[9px] font-black text-blue-800 uppercase text-center leading-tight">
+                                                <span className="text-[10px] font-black text-blue-800 uppercase text-center leading-tight">
                                                     {counts.lightCount} {t('collection.led_lights') || 'đèn led'}
                                                 </span>
                                             </div>
@@ -1395,12 +1390,12 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             {selectedTemplate.productLine === 'gallery' && (
                                 <div className="mt-3 flex items-center justify-center gap-2 animate-fade-in">
                                     {(customConfig?.galleryOptions?.assembly === 'pre-assembled') ? (
-                                        <div className="flex items-center gap-2 text-green-600 font-bold italic text-[10px]">
+                                        <div className="flex items-center gap-2 text-green-600 font-bold italic text-[11px]">
                                             <span className="text-sm">✨</span>
                                             <span>{t('collection.shop_assemble') || 'Shop sẽ lắp ráp và hoàn thiện 100% giúp bạn'}</span>
                                         </div>
                                     ) : (
-                                        <div className="flex items-center gap-2 text-amber-600/80 font-bold italic text-[10px]">
+                                        <div className="flex items-center gap-2 text-amber-600/80 font-bold italic text-[11px]">
                                             <Scissors className="w-3.5 h-3.5" />
                                             <span>{t('collection.diy_kit_notice') || 'Lưu ý: Bạn tự tay lắp ráp và dán hoàn thiện (Dạng DIY Kit)'}</span>
                                         </div>
@@ -1414,7 +1409,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             <div className="w-6 h-6 rounded-lg bg-white flex items-center justify-center flex-shrink-0 shadow-sm border border-blue-100">
                                 <span className="text-xs">💡</span>
                             </div>
-                            <p className="text-[10px] font-black leading-relaxed italic text-blue-900/70 translate-y-0.5">
+                            <p className="text-[11px] font-black leading-relaxed italic text-blue-900/70 translate-y-0.5">
                                 {selectedTemplate.productLine === 'gallery' ? t('collection.gallery_demo_note') : t('collection.background_demo_note')}
                             </p>
                         </div>
@@ -1426,7 +1421,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             {selectedTemplate.productLine === 'gallery' && customConfig && (
                                 <div className="space-y-4">
                                     <div className="flex justify-between items-center mb-1">
-                                        <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                        <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
                                             <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                                             {t('studio.museum.assembly')}
                                         </h3>
@@ -1453,12 +1448,12 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                             >
                                                 <div className="flex items-center gap-2 mb-1">
                                                     <span className="text-sm">{opt.icon}</span>
-                                                    <span className={`text-[9px] font-black uppercase tracking-tight ${
+                                                    <span className={`text-[10px] font-black uppercase tracking-tight ${
                                                         (customConfig.galleryOptions?.assembly || 'diy') === opt.id ? 'text-primary' : 'text-gray-500'
                                                     }`}>{opt.label}</span>
                                                 </div>
-                                                <p className="text-[8px] text-gray-400 font-bold leading-tight mb-2">{opt.desc}</p>
-                                                <div className={`mt-auto inline-block px-1.5 py-0.5 rounded text-[8px] font-black uppercase text-center ${
+                                                <p className="text-[10px] text-gray-400 font-bold leading-tight mb-2">{opt.desc}</p>
+                                                <div className={`mt-auto inline-block px-1.5 py-0.5 rounded text-[10px] font-black uppercase text-center ${
                                                     (customConfig.galleryOptions?.assembly || 'diy') === opt.id 
                                                         ? 'bg-primary text-white' 
                                                         : 'bg-gray-100 text-gray-400'
@@ -1472,7 +1467,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     {(customConfig.galleryOptions?.assembly || 'diy') === 'diy' && (
                                         <div className="p-3 bg-amber-50 rounded-2xl border border-amber-100 flex items-start gap-2 text-amber-700/80 animate-fade-in shadow-sm">
                                             <Scissors className="w-4 h-4 mt-0.5" />
-                                            <p className="text-[9px] font-black leading-relaxed italic text-amber-900/70">
+                                            <p className="text-[10px] font-black leading-relaxed italic text-amber-900/70">
                                                 {t('collection.diy_warning') || 'Lưu ý: Với lựa chọn DIY, shop gửi đầy đủ linh kiện (ảnh, khung mini, đèn, charm), bạn sẽ tự cắt & dán vào khung để hoàn thiện tác phẩm.'}
                                             </p>
                                         </div>
@@ -1484,7 +1479,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             {(selectedTemplate.isSimple || selectedTemplate.productLine === 'gallery' || groupedCharacters.length > 0) && (
                             <div ref={customizeSectionRef} className="space-y-4 scroll-mt-6">
                                 <div className="flex justify-between items-center mb-1">
-                                    <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                    <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
                                         <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
                                         {t('studio.characters') || 'Nhân vật'} ({customConfig.characters.length}) 
                                         {(() => {
@@ -1500,7 +1495,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     </h3>
                                     <button 
                                         onClick={addDefaultCharacter}
-                                        className="text-[8px] font-black text-primary bg-primary/5 px-2.5 py-0.5 rounded-full hover:bg-primary/10 transition-colors"
+                                        className="text-[10px] font-black text-primary bg-primary/5 px-2.5 py-0.5 rounded-full hover:bg-primary/10 transition-colors"
                                     >
                                         {t('studio.add_character')}
                                     </button>
@@ -1519,8 +1514,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                 )}
                                                 <CharacterPreview character={char} hideHat={true} />
                                                 <div className="flex-grow z-10">
-                                                    <p className="text-[10px] font-black text-gray-800 uppercase tracking-tight">{t('studio.character_index').replace('{index}', (idx + 1).toString())}</p>
-                                                    <p className={`text-[9px] font-black uppercase tracking-tighter transition-colors ${editingCharacterId === char.id ? 'text-primary' : 'text-gray-400'}`}>
+                                                    <p className="text-[11px] font-black text-gray-800 uppercase tracking-tight">{t('studio.character_index').replace('{index}', (idx + 1).toString())}</p>
+                                                    <p className={`text-[10px] font-black uppercase tracking-tighter transition-colors ${editingCharacterId === char.id ? 'text-primary' : 'text-gray-400'}`}>
                                                         {editingCharacterId === char.id ? 'ĐANG CHỈNH SỬA' : t('collection.click_to_customize')}
                                                     </p>
                                                 </div>
@@ -1546,11 +1541,11 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                     {(['hair', 'face', 'shirt', 'pants', 'set'] as const).map(type => (
                                                         <div key={type} className="space-y-2.5">
                                                             <div className="flex justify-between items-center">
-                                                                <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest">
+                                                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                                                                     {type === 'hair' ? (t('studio.hair') || 'Tóc') : type === 'face' ? (t('studio.face') || 'Mặt') : type === 'shirt' ? (t('studio.shirt') || 'Áo') : type === 'pants' ? (t('studio.pants') || 'Quần') : (t('studio.set') || 'Bộ đồ')}
                                                                 </label>
                                                                 {char[type] && (
-                                                                    <span className="text-[8px] font-bold text-primary bg-primary/5 px-1.5 py-0.5 rounded uppercase">{char[type].name}</span>
+                                                                    <span className="text-[10px] font-bold text-primary bg-primary/5 px-1.5 py-0.5 rounded uppercase">{char[type].name}</span>
                                                                 )}
                                                             </div>
                                                             
@@ -1634,11 +1629,11 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                     {/* In theo yêu cầu section */}
                                                     <div className="pt-4 border-t border-gray-100 mt-4 space-y-3">
                                                         <div className="flex justify-between items-center">
-                                                            <label className="text-[10px] font-black text-gray-900 uppercase tracking-widest flex items-center gap-2">
+                                                            <label className="text-[11px] font-black text-gray-900 uppercase tracking-widest flex items-center gap-2">
                                                                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
                                                                 {t('studio.custom_print') || 'In theo yêu cầu'}
                                                             </label>
-                                                            <div className="text-[9px] font-bold text-gray-400 flex items-center gap-1">
+                                                            <div className="text-[10px] font-bold text-gray-400 flex items-center gap-1">
                                                                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                                                 7-10 {t('common.days') || 'ngày'}
                                                             </div>
@@ -1665,8 +1660,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                                                 : 'border-gray-100 bg-gray-50/50 hover:border-gray-200'
                                                                         }`}
                                                                     >
-                                                                        <span className={`text-[9px] font-black uppercase tracking-tight mb-1 leading-tight text-center ${(char.customPrintOption || 'none') === opt.id ? 'text-primary' : 'text-gray-500'}`}>{opt.label}</span>
-                                                                        <span className={`text-[8px] font-bold ${(char.customPrintOption || 'none') === opt.id ? 'text-primary' : 'text-gray-400'}`}>{opt.price === 0 ? '0 ₫' : formatCurrency(opt.price)}</span>
+                                                                        <span className={`text-[10px] font-black uppercase tracking-tight mb-1 leading-tight text-center ${(char.customPrintOption || 'none') === opt.id ? 'text-primary' : 'text-gray-500'}`}>{opt.label}</span>
+                                                                        <span className={`text-[10px] font-bold ${(char.customPrintOption || 'none') === opt.id ? 'text-primary' : 'text-gray-400'}`}>{opt.price === 0 ? '0 ₫' : formatCurrency(opt.price)}</span>
                                                                     </button>
 
                                                                     {opt.id !== 'none' && (
@@ -1675,10 +1670,10 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                                                 e.stopPropagation();
                                                                                 setShowPrintExample(opt.id);
                                                                             }}
-                                                                            className="absolute -top-2 -right-1 bg-pink-50 text-primary border border-pink-200/80 hover:bg-primary hover:text-white rounded-full px-2 py-0.5 text-[9px] font-semibold transition-all z-10 flex items-center gap-1 shadow-2xs"
+                                                                            className="absolute -top-2 -right-1 bg-pink-50 text-primary border border-pink-200/80 hover:bg-primary hover:text-white rounded-full px-2 py-0.5 text-[10px] font-semibold transition-all z-10 flex items-center gap-1 shadow-2xs"
                                                                             title={t('collection.view_example') || 'Xem ảnh ví dụ'}
                                                                         >
-                                                                            <span className="w-3 h-3 bg-pink-100 text-primary rounded-full inline-flex items-center justify-center text-[8px] font-bold leading-none">i</span>
+                                                                            <span className="w-3 h-3 bg-pink-100 text-primary rounded-full inline-flex items-center justify-center text-[10px] font-bold leading-none">i</span>
                                                                             <span>Mẫu in</span>
                                                                         </button>
                                                                     )}
@@ -1686,7 +1681,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                             ))}
                                                         </div>
                                                         
-                                                        <div className="bg-gray-50/80 p-2.5 rounded-xl border border-gray-100/80 text-[10px] text-gray-500 leading-relaxed font-medium space-y-1.5">
+                                                        <div className="bg-gray-50/80 p-2.5 rounded-xl border border-gray-100/80 text-[11px] text-gray-500 leading-relaxed font-medium space-y-1.5">
                                                             <p>{t('studio.custom_print_tip')}</p>
                                                             <div className="flex items-center gap-1.5 pt-0.5 text-gray-600 flex-wrap">
                                                                 <span className="font-semibold text-gray-400">Xem mẫu:</span>
@@ -1698,7 +1693,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                                             e.stopPropagation();
                                                                             setShowPrintExample('standard');
                                                                         }}
-                                                                        className="px-2 py-0.5 bg-white border border-gray-200 hover:border-pink-300 hover:text-primary rounded-md text-[10px] font-medium text-gray-700 transition-colors inline-flex items-center gap-1"
+                                                                        className="px-2 py-0.5 bg-white border border-gray-200 hover:border-pink-300 hover:text-primary rounded-md text-[11px] font-medium text-gray-700 transition-colors inline-flex items-center gap-1"
                                                                     >
                                                                         In Thường ⓘ
                                                                     </button>
@@ -1710,7 +1705,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                                         e.stopPropagation();
                                                                         setShowPrintExample('premium');
                                                                     }}
-                                                                    className="px-2 py-0.5 bg-white border border-gray-200 hover:border-pink-300 hover:text-primary rounded-md text-[10px] font-medium text-gray-700 transition-colors inline-flex items-center gap-1"
+                                                                    className="px-2 py-0.5 bg-white border border-gray-200 hover:border-pink-300 hover:text-primary rounded-md text-[11px] font-medium text-gray-700 transition-colors inline-flex items-center gap-1"
                                                                 >
                                                                     In Cao Cấp ⓘ
                                                                 </button>
@@ -1733,7 +1728,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                         <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
                                         {t('collection.included_accessories')}
                                     </h3>
-                                    <span className="text-[9px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                                    <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                                         {(Array.isArray(customConfig.draggableItems) ? customConfig.draggableItems : []).filter(i => (Array.isArray(selectedTemplate.config.draggableItems) ? selectedTemplate.config.draggableItems : []).some(oi => oi.id === i.id)).length} / {(Array.isArray(selectedTemplate.config.draggableItems) ? selectedTemplate.config.draggableItems : []).length}
                                     </span>
                                 </div>
@@ -1752,7 +1747,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                 </div>
                                                 <div className="flex-grow text-left">
                                                     <p className="text-xs font-black text-gray-800 uppercase tracking-tight">{hat.name} (NV {charIdx + 1})</p>
-                                                    <p className="text-[10px] text-primary font-bold">{formatCurrency(hat.price || 0)}</p>
+                                                    <p className="text-[11px] text-primary font-bold">{formatCurrency(hat.price || 0)}</p>
                                                     
                                                     {/* Color selection for the hat */}
                                                     {hat.colors && hat.colors.length > 0 && (
@@ -1819,14 +1814,14 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                     <div className="flex-grow text-left">
                                                         <p className="text-xs font-black text-gray-800 uppercase tracking-tight">
                                                             {part?.name || (t('studio.accessories') || 'Phụ kiện')}
-                                                            {isOutOfStock && <span className="ml-2 text-[8px] text-red-500 font-bold">({t('common.out_of_stock') || 'Hết hàng'})</span>}
+                                                            {isOutOfStock && <span className="ml-2 text-[10px] text-red-500 font-bold">({t('common.out_of_stock') || 'Hết hàng'})</span>}
                                                         </p>
                                                         <div className="flex items-center gap-1.5">
-                                                            <p className={`text-[10px] font-bold ${isOutOfStock ? 'text-gray-400' : 'text-primary'}`}>
+                                                            <p className={`text-[11px] font-bold ${isOutOfStock ? 'text-gray-400' : 'text-primary'}`}>
                                                                 {formatCurrency(getEffectivePrice(part, currentCount, part?.bulkPricing) + (selectedColor?.price || 0))}
                                                             </p>
                                                             {part && (getEffectivePrice(part, currentCount, part.bulkPricing) < part.price) && (
-                                                                <p className="text-[8px] text-gray-400 line-through font-medium">
+                                                                <p className="text-[10px] text-gray-400 line-through font-medium">
                                                                     {formatCurrency(part.price)}
                                                                 </p>
                                                             )}
@@ -1843,7 +1838,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                         </button>
                                                         <div className="flex flex-col items-center min-w-[20px]">
                                                             <span className="text-xs font-black text-gray-900 leading-none">{currentCount}</span>
-                                                            <span className="text-[8px] text-gray-400 font-bold uppercase tracking-tighter mt-0.5">/{maxCount}</span>
+                                                            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-tighter mt-0.5">/{maxCount}</span>
                                                         </div>
                                                         <button 
                                                             onClick={() => !isOutOfStock && updateCharmQuantity(partId, 1)}
@@ -1901,13 +1896,13 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                         <img src={selectedColor?.imageUrl || part?.imageUrl} alt={part?.name} className="w-full h-full object-contain" referrerPolicy="no-referrer" />
                                                     </div>
                                                     <div className="flex-grow text-left">
-                                                        <p className="text-[10px] font-black text-gray-800 uppercase tracking-tight">{part?.name}</p>
+                                                        <p className="text-[11px] font-black text-gray-800 uppercase tracking-tight">{part?.name}</p>
                                                         <div className="flex items-center gap-1.5">
-                                                            <p className="text-[9px] text-primary font-bold">
+                                                            <p className="text-[10px] text-primary font-bold">
                                                                 {formatCurrency(getEffectivePrice(part, items.length, part?.bulkPricing))}
                                                             </p>
                                                             {part && (getEffectivePrice(part, items.length, part.bulkPricing) < part.price) && (
-                                                                <p className="text-[8px] text-gray-400 line-through font-medium">
+                                                                <p className="text-[10px] text-gray-400 line-through font-medium">
                                                                     {formatCurrency(part.price)}
                                                                 </p>
                                                             )}
@@ -1920,7 +1915,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                         >
                                                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 12H4" /></svg>
                                                         </button>
-                                                        <span className="text-[10px] font-black text-gray-900 min-w-[12px] text-center">{items.length}</span>
+                                                        <span className="text-[11px] font-black text-gray-900 min-w-[12px] text-center">{items.length}</span>
                                                         <button 
                                                             onClick={() => updateExtraCharmQuantity(partId, 1, selectedColor)}
                                                             className="w-6 h-6 rounded-md flex items-center justify-center text-gray-500 hover:bg-gray-100 hover:text-primary transition-all"
@@ -1973,7 +1968,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                             placeholder={t('collection.search_charms') || 'Tìm kiếm charm...'}
                                             value={charmSearch}
                                             onChange={(e) => setCharmSearch(e.target.value)}
-                                            className="w-full sm:w-48 pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-100 rounded-full text-[10px] focus:outline-none focus:border-primary/30 transition-all"
+                                            className="w-full sm:w-48 pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-100 rounded-full text-[11px] focus:outline-none focus:border-primary/30 transition-all"
                                         />
                                         <svg className="w-3 h-3 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                                     </div>
@@ -1991,9 +1986,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                 className="w-full h-full object-contain group-hover:scale-110 transition-transform"
                                                 referrerPolicy="no-referrer"
                                             />
-                                            <div className="absolute bottom-0 right-0 bg-primary/10 text-primary rounded-tl-xl px-1.5 py-0.5 text-[8px] font-black flex flex-col items-end">
+                                            <div className="absolute bottom-0 right-0 bg-primary/10 text-primary rounded-tl-xl px-1.5 py-0.5 text-[10px] font-black flex flex-col items-end">
                                                 {part.salePrice && getEffectivePrice(part) < part.price && (
-                                                    <span className="text-[6px] text-gray-400 line-through font-medium opacity-70 leading-none mb-0.5">
+                                                    <span className="text-[10px] text-gray-400 line-through font-medium opacity-70 leading-none mb-0.5">
                                                         {formatCurrency(part.price).replace('₫', '')}
                                                     </span>
                                                 )}
@@ -2002,7 +1997,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                         </button>
                                     ))}
                                     {filteredExtraCharms.length === 0 && (
-                                        <div className="col-span-full py-8 text-center text-[10px] text-gray-400 font-bold uppercase tracking-widest bg-gray-50 rounded-2xl border-2 border-dashed border-gray-100">
+                                        <div className="col-span-full py-8 text-center text-[11px] text-gray-400 font-bold uppercase tracking-widest bg-gray-50 rounded-2xl border-2 border-dashed border-gray-100">
                                             {t('studio.no_accessories_found')}
                                         </div>
                                     )}
@@ -2014,7 +2009,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
                         {/* Gallery Customer Options */}
                         {selectedTemplate.productLine === 'gallery' && (selectedTemplate.galleryOptions?.showPhotoOptions || selectedTemplate.galleryOptions?.showLightOptions) && (
-                            <div className="space-y-4 bg-pink-50/30 p-5 rounded-[2rem] border border-pink-100/50 shadow-sm">
+                            <div className="space-y-4 bg-pink-50/30 p-5 rounded-[2.5rem] border border-pink-100/50 shadow-sm">
                                 <h3 className="text-[11px] font-black text-pink-500 uppercase tracking-widest flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-pink-500"></span>
                                     {t('collection.gallery_customize_title') || 'Tùy chỉnh Gallery'}
@@ -2023,7 +2018,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     {selectedTemplate.galleryOptions?.showPhotoOptions && (
                                         <div className="space-y-2">
-                                            <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">{t('collection.photo_frames_count') || 'Số lượng khung ảnh'}</label>
+                                            <label className="block text-[11px] font-black text-gray-500 uppercase tracking-widest ml-1">{t('collection.photo_frames_count') || 'Số lượng khung ảnh'}</label>
                                             <div className="flex items-center gap-3">
                                                 <button 
                                                     onClick={() => {
@@ -2042,7 +2037,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                 </button>
                                                 <div className="flex-1 bg-white border border-pink-100 rounded-xl py-2 flex flex-col items-center justify-center shadow-sm">
                                                     <span className="text-sm font-black text-gray-800 leading-none">{getGalleryCounts(customConfig, selectedTemplate).photoFrameCount}</span>
-                                                    <span className="text-[8px] font-bold text-gray-400 uppercase tracking-tighter">{t('collection.frames_unit') || 'khung'}</span>
+                                                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">{t('collection.frames_unit') || 'khung'}</span>
                                                 </div>
                                                 <button 
                                                     onClick={() => {
@@ -2065,7 +2060,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
                                     {selectedTemplate.galleryOptions?.showLightOptions && (
                                         <div className="space-y-2">
-                                            <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">{t('collection.led_lights_count') || 'Số lượng đèn LED'}</label>
+                                            <label className="block text-[11px] font-black text-gray-500 uppercase tracking-widest ml-1">{t('collection.led_lights_count') || 'Số lượng đèn LED'}</label>
                                             <div className="flex items-center gap-3">
                                                 <button 
                                                     onClick={() => {
@@ -2084,7 +2079,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                 </button>
                                                 <div className="flex-1 bg-white border border-pink-100 rounded-xl py-2 flex flex-col items-center justify-center shadow-sm">
                                                     <span className="text-sm font-black text-gray-800 leading-none">{getGalleryCounts(customConfig, selectedTemplate).lightCount}</span>
-                                                    <span className="text-[8px] font-bold text-gray-400 uppercase tracking-tighter">{t('collection.bulbs_unit') || 'bóng đèn'}</span>
+                                                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">{t('collection.bulbs_unit') || 'bóng đèn'}</span>
                                                 </div>
                                                 <button 
                                                     onClick={() => {
@@ -2112,9 +2107,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                         {/* Order Notes */}
                         {PURCHASING_ENABLED && selectedTemplate.productLine !== 'gallery' && (
                             <div ref={noteSectionRef} className="space-y-2 scroll-mt-20">
-                                <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                                    {t('common.order_note')} <span className="text-[9px] text-red-500 font-bold lowercase tracking-normal">({t('common.required') || 'bắt buộc'})</span>
+                                    {t('common.order_note')} <span className="text-[10px] text-red-500 font-bold lowercase tracking-normal">({t('common.required') || 'bắt buộc'})</span>
                                 </h3>
                                 <div className="relative">
                                     <textarea 
@@ -2126,7 +2121,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     />
                                     <div className="mt-1 flex items-start gap-2 bg-blue-50/50 p-2.5 rounded-xl border border-blue-100">
                                         <span className="text-blue-500 text-xs">ℹ️</span>
-                                        <p className="text-[9px] sm:text-[10px] text-blue-700 font-medium leading-relaxed">
+                                        <p className="text-[10px] sm:text-[11px] text-blue-700 font-medium leading-relaxed">
                                             {t('common.order_note_demo_note')}
                                         </p>
                                     </div>
@@ -2154,14 +2149,14 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             <button 
                                 onClick={handleQuickAddToCart}
                                 disabled={(selectedTemplate.stock !== undefined && selectedTemplate.stock <= 0) || getOutOfStockParts(customConfig, allParts).length > 0}
-                                className="flex-1 py-3 bg-gray-100 text-gray-900 rounded-2xl text-[9px] font-black uppercase tracking-widest hover:bg-gray-200 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex-1 py-3 bg-gray-100 text-gray-900 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-gray-200 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 🛒 {editingCartIndex !== null && editingCartIndex !== undefined ? t('cart.update') : t('common.add_to_cart')}
                             </button>
                             <button 
                                 onClick={handleBuyNow}
                                 disabled={(selectedTemplate.stock !== undefined && selectedTemplate.stock <= 0) || getOutOfStockParts(customConfig, allParts).length > 0}
-                                className="flex-[1.5] py-3 bg-gray-900 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest shadow-xl shadow-gray-200 hover:bg-primary transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex-[1.5] py-3 bg-gray-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-gray-200 hover:bg-primary transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 ⚡ {editingCartIndex !== null && editingCartIndex !== undefined ? t('cart.update_and_checkout') : t('common.buy_now')}
                             </button>
@@ -2169,8 +2164,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                         <div className={PURCHASING_ENABLED ? undefined : 'grid grid-cols-2 gap-2'}>
                         {!PURCHASING_ENABLED && (
                             <button
-                                onClick={handleCustomizeInStudio}
-                                className="w-full px-2 py-3.5 bg-white text-gray-900 rounded-2xl text-xs sm:text-sm font-bold border-2 border-gray-200 hover:border-gray-900 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+                                onClick={openCustomize}
+                                className="w-full px-2 py-3.5 bg-gray-900 text-white rounded-2xl text-xs sm:text-sm font-bold border-2 border-gray-900 shadow-lg hover:bg-luvin-pink hover:border-luvin-pink transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828 8 17l1.172-3.828z M5 21h14" />
@@ -2179,9 +2174,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             </button>
                         )}
                         <button 
-                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, activePreviewImage)}
+                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, activePreviewImage, currentChoices)}
                             className={`w-full transition-all flex items-center justify-center gap-2 rounded-2xl ${PURCHASING_ENABLED
-                                ? 'py-3 bg-blue-50 text-blue-600 text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100'
+                                ? 'py-3 bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100'
                                 : 'px-2 py-3.5 bg-blue-600 text-white text-xs sm:text-sm font-bold border-2 border-blue-600 shadow-lg shadow-blue-600/20 hover:bg-blue-700 hover:border-blue-700 active:scale-[0.98]'}`}
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2220,8 +2215,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
                 <div className="mt-3 sm:mt-4 flex items-center justify-center gap-2">
                     <div className="flex items-center gap-1.5 px-3 py-1 bg-yellow-50/50 border border-yellow-100/50 rounded-full">
-                        <span className="text-[10px] sm:text-xs text-yellow-600">✨</span>
-                        <p className="text-[9px] sm:text-[10px] font-bold text-gray-500 uppercase tracking-tighter">
+                        <span className="text-[11px] sm:text-xs text-yellow-600">✨</span>
+                        <p className="text-[10px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-tighter">
                             {t('collection.templates_disclaimer')}
                         </p>
                     </div>
@@ -2253,8 +2248,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                     : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                                             }`}
                                         >
-                                            {isSelected && !isAll && <span className="text-[10px]">✓</span>}
-                                            {cat} <span className="opacity-40 text-[9px]">({filterCounts.categories[cat] || 0})</span>
+                                            {isSelected && !isAll && <span className="text-[11px]">✓</span>}
+                                            {cat} <span className="opacity-40 text-[10px]">({filterCounts.categories[cat] || 0})</span>
                                         </button>
                                     );
                                 })}
@@ -2311,7 +2306,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 )}
 
                 {/* Sub-filters */}
-                <div id="collection-filters" className={`${showMobileFilters ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-3 sm:gap-4 text-[10px] font-bold uppercase tracking-wider text-gray-500`}>
+                <div id="collection-filters" className={`${showMobileFilters ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] font-bold uppercase tracking-wider text-gray-500`}>
                     {activeProductLine !== 'gallery' && (
                             <button
                                 type="button"
@@ -2345,7 +2340,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 onClick={() => setPriceRange(range.id as any)}
                                 className={`px-3 py-1 rounded-lg transition-all ${priceRange === range.id ? 'bg-white shadow-sm text-primary' : 'hover:text-gray-900'}`}
                             >
-                                {range.label} <span className="opacity-40 text-[8px]">({filterCounts.prices[range.id as keyof typeof filterCounts.prices]})</span>
+                                {range.label} <span className="opacity-40 text-[10px]">({filterCounts.prices[range.id as keyof typeof filterCounts.prices]})</span>
                             </button>
                         ))}
                     </div>
@@ -2364,7 +2359,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 onClick={() => setCharCount(count.id as any)}
                                 className={`px-3 py-1 rounded-lg transition-all ${charCount === count.id ? 'bg-white shadow-sm text-primary' : 'hover:text-gray-900'}`}
                             >
-                                {count.label} <span className="opacity-40 text-[8px]">({filterCounts.characters[count.id as keyof typeof filterCounts.characters]})</span>
+                                {count.label} <span className="opacity-40 text-[10px]">({filterCounts.characters[count.id as keyof typeof filterCounts.characters]})</span>
                             </button>
                         ))}
                     </div>
@@ -2463,17 +2458,17 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 <div className="absolute top-2 left-2 right-2 flex flex-col gap-1.5 pointer-events-none">
                                     <div className="flex flex-wrap gap-1">
                                         {hotTemplateIds.has(template.id) && (
-                                            <div className="bg-orange-500 text-white px-2 py-1 rounded-lg text-[10px] font-bold shadow-sm flex items-center gap-1">
+                                            <div className="bg-orange-500 text-white px-2 py-1 rounded-lg text-[11px] font-bold shadow-sm flex items-center gap-1">
                                                 🔥 {t('collection.hot')}
                                             </div>
                                         )}
                                         {!!template.isNew && (
-                                            <div className="bg-blue-600 text-white px-2 py-1 rounded-lg text-[10px] font-bold shadow-sm flex items-center gap-1">
+                                            <div className="bg-blue-600 text-white px-2 py-1 rounded-lg text-[11px] font-bold shadow-sm flex items-center gap-1">
                                                 ✨ {t('common.new')}
                                             </div>
                                         )}
                                         {!!(template.price && template.salePrice && template.salePrice < template.price) && (
-                                            <div className="bg-red-600 text-white px-2 py-1 rounded-lg text-[10px] font-bold shadow-sm">
+                                            <div className="bg-red-600 text-white px-2 py-1 rounded-lg text-[11px] font-bold shadow-sm">
                                                 OFF {Math.round((1 - template.salePrice / template.price) * 100)}%
                                             </div>
                                         )}
@@ -2497,7 +2492,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 </p>
                                 <button
                                     onClick={(e) => { e.stopPropagation(); handleSelectTemplate(template); }}
-                                    className="mt-3 w-full py-2 rounded-full border border-gray-300 text-xs sm:text-sm font-semibold leading-tight text-gray-900 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-colors"
+                                    className="mt-3 w-full py-2.5 rounded-xl bg-gray-900 text-white text-xs sm:text-sm font-bold leading-tight shadow-md hover:bg-luvin-pink transition-colors"
                                 >
                                     {t('collection.select_template')}
                                 </button>

@@ -544,16 +544,16 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                       />
                       {isCheckingPhone && <span className="absolute right-3 top-3.5 text-xs text-gray-400 animate-pulse">{t('checkout.checking_phone')}</span>}
                       {isLoyalCustomer && !isCheckingPhone && (
-                          <div className="absolute right-2 top-2 bg-blue-100 text-blue-700 text-[9px] sm:text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1 shadow-sm border border-blue-200 animate-fade-in">
+                          <div className="absolute right-2 top-2 bg-blue-100 text-blue-700 text-[10px] sm:text-[11px] font-bold px-2 py-1 rounded-full flex items-center gap-1 shadow-sm border border-blue-200 animate-fade-in">
                               <span>💎</span> {t('checkout.loyal_customer')}
                           </div>
                       )}
-                      {phoneError && <p className="text-red-500 text-[10px] sm:text-xs mt-1 ml-1">{phoneError}</p>}
+                      {phoneError && <p className="text-red-500 text-[11px] sm:text-xs mt-1 ml-1">{phoneError}</p>}
                     </div>
                     <input type="text" placeholder={t('checkout.full_name')} value={name} onChange={e => setName(e.target.value)} className="w-full p-2.5 sm:p-3 border border-gray-300 rounded-lg bg-white text-gray-800 focus:ring-2 focus:ring-luvin-pink focus:border-transparent outline-none text-sm sm:text-base" required />
                     <input type="email" placeholder={t('checkout.email_notice')} value={email} onChange={e => setEmail(e.target.value)} className="w-full p-2.5 sm:p-3 border border-gray-300 rounded-lg bg-white text-gray-800 md:col-span-2 focus:ring-2 focus:ring-luvin-pink focus:border-transparent outline-none text-sm sm:text-base" required />
                     <div className="md:col-span-2">
-                      <label className="text-[10px] sm:text-xs font-semibold text-gray-500 block mb-1">{t('checkout.demo_contact_label')}</label>
+                      <label className="text-[11px] sm:text-xs font-semibold text-gray-500 block mb-1">{t('checkout.demo_contact_label')}</label>
                       <input 
                         type="text" 
                         placeholder={t('checkout.demo_contact_placeholder')} 
@@ -566,7 +566,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                           (isSamePhoneForDemo || demoContact === phone) && demoContact ? 'text-gray-400 font-normal' : 'text-gray-800 font-medium'
                         }`} 
                       />
-                      <p className="text-[9px] sm:text-[10px] text-gray-400 mt-1 italic">{t('checkout.demo_contact_note')}</p>
+                      <p className="text-[10px] sm:text-[11px] text-gray-400 mt-1 italic">{t('checkout.demo_contact_note')}</p>
                     </div>
                   </div>
               </div>
@@ -655,7 +655,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                                         <span className="text-[11px] sm:text-sm font-bold text-gray-800">⚡ Xử lý trong 24 giờ</span>
                                         <span className="text-[11px] sm:text-sm font-black text-orange-600 whitespace-nowrap">+{formatCurrency(PRIORITY_PROCESSING_FEE)}</span>
                                     </div>
-                                    <p className="text-[9px] sm:text-[11px] text-gray-500 leading-relaxed mt-1">
+                                    <p className="text-[10px] sm:text-[11px] text-gray-500 leading-relaxed mt-1">
                                         Shop hoàn thiện đơn trong vòng 24 giờ sau khi xác nhận. Không bao gồm thời gian vận chuyển.
                                     </p>
                                 </div>
@@ -671,7 +671,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                                     </div>
                                     {isFreeShippingEligible ? (
                                         <div className="text-right">
-                                            <span className="text-[9px] sm:text-xs text-gray-400 line-through mr-1">{formatCurrency(SHIPPING_FEES.standard)}</span>
+                                            <span className="text-[10px] sm:text-xs text-gray-400 line-through mr-1">{formatCurrency(SHIPPING_FEES.standard)}</span>
                                             <span className="text-xs sm:text-sm font-bold text-green-600">{t('checkout.free')}</span>
                                         </div>
                                     ) : (
@@ -689,7 +689,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                                     <input type="radio" name="shipping" value="bookship" checked={shippingOption === 'bookship'} onChange={() => setShippingOption('bookship')} className="h-4 w-4 text-luvin-pink focus:ring-luvin-pink"/>
                                     <div className="ml-2 flex-grow">
                                         <span className="text-[11px] sm:text-sm block text-gray-700 font-medium">{t('checkout.shipping_bookship')}</span>
-                                        <p className="text-[8px] sm:text-[10px] text-gray-400 italic leading-tight">{t('checkout.warehouse_location')}</p>
+                                        <p className="text-[10px] sm:text-[11px] text-gray-400 italic leading-tight">{t('checkout.warehouse_location')}</p>
                                     </div>
                                      <span className="text-xs sm:text-sm font-bold text-gray-800">{t('checkout.zero_vnd')}</span>
                                 </label>
@@ -750,7 +750,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                         <div className="flex items-center gap-2">
                             <span className="font-semibold text-gray-800">{t('checkout.add_gift_box', { count: totalQuantity })}</span>
                             {isGiftBoxOutOfStock && (
-                                <span className="bg-gray-200 text-gray-600 text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter shadow-sm">{t('checkout.out_of_stock')}</span>
+                                <span className="bg-gray-200 text-gray-600 text-[10px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter shadow-sm">{t('checkout.out_of_stock')}</span>
                             )}
                         </div>
                         <p className="text-xs text-gray-500">
@@ -761,7 +761,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                     </div>
                     <div className="flex flex-col items-end min-w-[80px]">
                         <span className="font-bold text-luvin-pink text-sm">+{formatCurrency(GIFT_BOX_PRICE * totalQuantity)}</span>
-                        <span className="text-[10px] text-gray-400 font-medium">({formatCurrency(GIFT_BOX_PRICE)} x {totalQuantity})</span>
+                        <span className="text-[11px] text-gray-400 font-medium">({formatCurrency(GIFT_BOX_PRICE)} x {totalQuantity})</span>
                         {!isGiftBoxOutOfStock && (
                             <input 
                                 type="checkbox" 
@@ -773,7 +773,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                     </div>
                 </label>
                 {isGiftBoxOutOfStock && (
-                    <p className="text-[10px] text-gray-400 mt-2 italic px-1">
+                    <p className="text-[11px] text-gray-400 mt-2 italic px-1">
                         {t('checkout.gift_box_out_of_stock_note')}
                     </p>
                 )}
@@ -787,14 +787,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                             <div className="flex items-center gap-2">
                                 <span className="font-semibold text-gray-800">{t('checkout.add_light', { count: legoQuantity })}</span>
                                 {storeConfig?.lightOutOfStock && (
-                                    <span className="bg-gray-200 text-gray-600 text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter shadow-sm">{t('checkout.out_of_stock')}</span>
+                                    <span className="bg-gray-200 text-gray-600 text-[10px] font-black px-1.5 py-0.5 rounded uppercase tracking-tighter shadow-sm">{t('checkout.out_of_stock')}</span>
                                 )}
                             </div>
                             <p className="text-xs text-gray-500 hidden sm:block">{t('checkout.light_desc')}</p>
                         </div>
                         <div className="flex flex-col items-end min-w-[80px]">
                             <span className="font-bold text-luvin-pink text-sm">+{formatCurrency((storeConfig?.lightPrice || 50000) * legoQuantity)}</span>
-                            <span className="text-[10px] text-gray-400 font-medium">({formatCurrency(storeConfig?.lightPrice || 50000)} x {legoQuantity})</span>
+                            <span className="text-[11px] text-gray-400 font-medium">({formatCurrency(storeConfig?.lightPrice || 50000)} x {legoQuantity})</span>
                             {!storeConfig?.lightOutOfStock && (
                                 <input 
                                     type="checkbox" 
@@ -806,13 +806,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                         </div>
                     </label>
                     {(cartItems.some(item => (item.productLine || 'lego') === 'gallery') || cartItems.some(item => (item as any).productLine === 'gallery')) && (
-                        <p className="mt-2 text-[10px] text-blue-600 font-bold italic px-2 flex items-center gap-2 animate-fade-in">
+                        <p className="mt-2 text-[11px] text-blue-600 font-bold italic px-2 flex items-center gap-2 animate-fade-in">
                             <Info className="w-3 h-3 flex-shrink-0" />
                             <span>{t('checkout.light_warning_gallery')}</span>
                         </p>
                     )}
                     {storeConfig?.lightOutOfStock && (
-                        <p className="text-[10px] text-gray-400 mt-2 italic px-1">
+                        <p className="text-[11px] text-gray-400 mt-2 italic px-1">
                             {t('checkout.light_out_of_stock_note')}
                         </p>
                     )}
@@ -843,7 +843,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                         <div className="flex justify-between items-start mb-1">
                             <div>
                                 <span className="font-bold text-gray-800 block text-[12px] sm:text-[13px] leading-tight">{t('checkout.add_polaroid')}</span>
-                                <p className="text-[9px] text-gray-400 leading-tight mt-0.5 hidden sm:block">{t('checkout.polaroid_desc')}</p>
+                                <p className="text-[10px] text-gray-400 leading-tight mt-0.5 hidden sm:block">{t('checkout.polaroid_desc')}</p>
                             </div>
                             {polaroidFee > 0 && (
                                 <span className="font-black text-luvin-pink text-xs whitespace-nowrap ml-2">+{formatCurrency(polaroidFee)}</span>
@@ -854,21 +854,21 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                             <button
                                 type="button"
                                 onClick={() => { setPolaroidOption(0); setPolaroidImages([]); }}
-                                className={`py-1.5 sm:py-2 rounded-lg text-[9px] font-black uppercase tracking-tighter transition-all border ${polaroidOption === 0 ? 'bg-luvin-pink text-white border-luvin-pink shadow-sm' : 'bg-white text-gray-400 border-gray-100 hover:border-luvin-pink'}`}
+                                className={`py-1.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-tighter transition-all border ${polaroidOption === 0 ? 'bg-luvin-pink text-white border-luvin-pink shadow-sm' : 'bg-white text-gray-400 border-gray-100 hover:border-luvin-pink'}`}
                             >
                                 {t('checkout.polaroid_option_none')}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setPolaroidOption(2)}
-                                className={`py-1.5 sm:py-2 rounded-lg text-[9px] font-black uppercase tracking-tighter transition-all border ${polaroidOption === 2 ? 'bg-luvin-pink text-white border-luvin-pink shadow-sm' : 'bg-white text-gray-400 border-gray-100 hover:border-luvin-pink'}`}
+                                className={`py-1.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-tighter transition-all border ${polaroidOption === 2 ? 'bg-luvin-pink text-white border-luvin-pink shadow-sm' : 'bg-white text-gray-400 border-gray-100 hover:border-luvin-pink'}`}
                             >
                                 In 2 ảnh (+{formatCurrency(pol2Price)})
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setPolaroidOption(4)}
-                                className={`py-1.5 sm:py-2 rounded-lg text-[9px] font-black uppercase tracking-tighter transition-all border ${polaroidOption === 4 ? 'bg-luvin-pink text-white border-luvin-pink shadow-sm' : 'bg-white text-gray-400 border-gray-100 hover:border-luvin-pink'}`}
+                                className={`py-1.5 sm:py-2 rounded-lg text-[10px] font-black uppercase tracking-tighter transition-all border ${polaroidOption === 4 ? 'bg-luvin-pink text-white border-luvin-pink shadow-sm' : 'bg-white text-gray-400 border-gray-100 hover:border-luvin-pink'}`}
                             >
                                 In 4 ảnh (+{formatCurrency(pol4Price)})
                             </button>
@@ -910,7 +910,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
 
               <div className="flex justify-between items-center mb-5 border-b border-gray-100 pb-3">
                 <h2 className="font-extrabold text-xl tracking-tight text-gray-800 font-heading">{t('checkout.your_order')}</h2>
-                <div className="bg-pink-50 text-luvin-pink text-[10px] font-black px-2.5 py-1 rounded-full border border-pink-100 uppercase tracking-wider">
+                <div className="bg-pink-50 text-luvin-pink text-[11px] font-black px-2.5 py-1 rounded-full border border-pink-100 uppercase tracking-wider">
                     {totalQuantity} {totalQuantity > 1 ? t('cart.items') || 'sản phẩm' : t('cart.item') || 'sản phẩm'}
                 </div>
               </div>
@@ -934,23 +934,23 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                                         </div>
                                     </>
                                 ) : (
-                                    <div className="w-full h-full flex items-center justify-center bg-gray-100 text-[8px] text-gray-400">{t('checkout.no_image')}</div>
+                                    <div className="w-full h-full flex items-center justify-center bg-gray-100 text-[10px] text-gray-400">{t('checkout.no_image')}</div>
                                 )}
                             </div>
                             <div className="flex flex-col min-w-0 gap-0.5">
                                 <div className="flex items-center gap-2">
                                     <span className="font-bold text-gray-800 text-[13px] sm:text-sm truncate">#{index + 1} {t('checkout.custom_frame')}</span>
                                     {item.galleryOptions?.assembly && (
-                                        <span className={`text-[8px] px-1.5 py-0.5 rounded font-black uppercase tracking-tighter ${item.galleryOptions.assembly === 'pre-assembled' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                                        <span className={`text-[10px] px-1.5 py-0.5 rounded font-black uppercase tracking-tighter ${item.galleryOptions.assembly === 'pre-assembled' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                                             {item.galleryOptions.assembly === 'pre-assembled' ? t('checkout.assembly_pre_short') : t('checkout.assembly_diy_short')}
                                         </span>
                                     )}
                                 </div>
                                 <span className="text-[11px] text-gray-400 font-medium tracking-tight truncate">{frameName}</span>
                                 <div className="flex items-center gap-2 mt-1">
-                                    <span className="text-[10px] font-black text-luvin-pink bg-pink-50 px-2 py-0.5 rounded-lg border border-pink-100">x{quantity}</span>
+                                    <span className="text-[11px] font-black text-luvin-pink bg-pink-50 px-2 py-0.5 rounded-lg border border-pink-100">x{quantity}</span>
                                     {item.characters && (
-                                        <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-tighter opacity-80">{item.characters.length} NV</span>
+                                        <span className="text-[11px] text-gray-400 font-semibold uppercase tracking-tighter opacity-80">{item.characters.length} NV</span>
                                     )}
                                 </div>
                             </div>
@@ -970,26 +970,26 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                 </div>
                 {(!storeConfig?.giftBoxOutOfStock && addGiftBox) && (
                     <div className="flex justify-between text-gray-500 font-medium tracking-tight">
-                        <span>{t('checkout.gift_box')} <small className="opacity-60 text-[10px]">({formatCurrency(GIFT_BOX_PRICE)} x {totalQuantity})</small></span>
+                        <span>{t('checkout.gift_box')} <small className="opacity-60 text-[11px]">({formatCurrency(GIFT_BOX_PRICE)} x {totalQuantity})</small></span>
                         <span className="text-gray-700 font-heading font-bold">{formatCurrency(giftBoxFee)}</span>
                     </div>
                 )}
                 {(!storeConfig?.lightOutOfStock && addLight && hasLegoItems) && (
                     <div className="flex justify-between text-gray-500 font-medium tracking-tight">
-                        <span>{t('checkout.light_box')} <small className="opacity-60 text-[10px]">({formatCurrency(storeConfig?.lightPrice || 50000)} x {legoQuantity})</small></span>
+                        <span>{t('checkout.light_box')} <small className="opacity-60 text-[11px]">({formatCurrency(storeConfig?.lightPrice || 50000)} x {legoQuantity})</small></span>
                         <span className="text-gray-700 font-heading font-bold">{formatCurrency(lightFee)}</span>
                     </div>
                 )}
                 {polaroidOption > 0 && (
                     <div className="flex justify-between text-gray-500 font-medium tracking-tight">
-                        <span>{t('checkout.add_polaroid')} <small className="opacity-60 text-[10px]">(x{polaroidOption})</small></span>
+                        <span>{t('checkout.add_polaroid')} <small className="opacity-60 text-[11px]">(x{polaroidOption})</small></span>
                         <span className="text-gray-700 font-heading font-bold">{formatCurrency(polaroidFee)}</span>
                     </div>
                 )}
                 <div className="flex justify-between text-gray-500 font-medium tracking-tight">
                     <span>{t('checkout.shipping_fee')}</span>
                     {isFreeShippingEligible && shippingOption === 'standard' ? (
-                        <span className="text-green-600 font-extrabold uppercase text-[10px] tracking-widest font-heading">{t('checkout.free')}</span>
+                        <span className="text-green-600 font-extrabold uppercase text-[11px] tracking-widest font-heading">{t('checkout.free')}</span>
                     ) : (
                         <span className="text-gray-700 font-heading font-bold">{shippingOption === 'bookship' ? t('checkout.zero_vnd') : formatCurrency(shippingFee)}</span>
                     )}
@@ -1099,7 +1099,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                               </p>
                               {submissionError.length > 50 && !submissionError.includes('size') && (
                                   <div className="mt-2 p-2 bg-red-100/50 rounded border border-red-200/50">
-                                      <code className="text-[10px] block break-all font-mono opacity-60">
+                                      <code className="text-[11px] block break-all font-mono opacity-60">
                                           Error log: {submissionError}
                                       </code>
                                   </div>
@@ -1121,7 +1121,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
               )}
 
               <div className="mt-4 p-3 bg-red-50 border border-red-100 rounded-lg">
-                  <p className="text-[10px] font-bold text-red-600 leading-relaxed text-center">
+                  <p className="text-[11px] font-bold text-red-600 leading-relaxed text-center">
                       {t('checkout.payment_deadline_warning')}
                   </p>
               </div>

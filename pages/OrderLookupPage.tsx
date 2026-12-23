@@ -187,7 +187,7 @@ export const OrderLookupPage: React.FC<{onZoomImage: (url: string) => void; onEd
                                     >
                                         <span className="text-xs sm:text-sm">{isCompleted ? step.icon : (index + 1)}</span>
                                     </div>
-                                    <p className={`mt-2 text-center text-[9px] sm:text-xs font-bold leading-tight transition-colors duration-300 max-w-[60px] sm:max-w-none ${isCompleted ? 'text-gray-800' : 'text-gray-400'}`}>
+                                    <p className={`mt-2 text-center text-[10px] sm:text-xs font-bold leading-tight transition-colors duration-300 max-w-[60px] sm:max-w-none ${isCompleted ? 'text-gray-800' : 'text-gray-400'}`}>
                                         {step.label}
                                     </p>
                                 </div>

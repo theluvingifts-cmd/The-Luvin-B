@@ -91,7 +91,7 @@ export const CartPage: React.FC<CartPageProps> = ({ cartItems, onReselectItem, o
                                                     {counts.photoFrameCount > 0 && <span className="text-xs text-pink-600 font-bold bg-pink-50 px-2 py-0.5 rounded-full shadow-sm">📸 {counts.photoFrameCount} {t('collection.photo_frames')}</span>}
                                                     {counts.lightCount > 0 && <span className="text-xs text-blue-600 font-bold bg-blue-50 px-2 py-0.5 rounded-full shadow-sm">💡 {counts.lightCount} {t('collection.led_lights')}</span>}
                                                     {item.galleryOptions?.assembly && (
-                                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-tighter ${item.galleryOptions.assembly === 'pre-assembled' ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-amber-100 text-amber-700 border border-amber-200'}`}>
+                                                        <span className={`text-[11px] px-2 py-0.5 rounded-full font-black uppercase tracking-tighter ${item.galleryOptions.assembly === 'pre-assembled' ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-amber-100 text-amber-700 border border-amber-200'}`}>
                                                             {item.galleryOptions.assembly === 'pre-assembled' ? `✨ ${t('studio.museum.assembly_pre')}` : `✂️ ${t('studio.museum.assembly_diy')}`}
                                                         </span>
                                                     )}
@@ -104,7 +104,7 @@ export const CartPage: React.FC<CartPageProps> = ({ cartItems, onReselectItem, o
                                             {(Array.isArray(item.characters) ? item.characters : []).map((char, cIdx) => (
                                                 <div key={cIdx} className="relative group">
                                                     <CharacterPreview character={char} size="sm" />
-                                                    <div className="absolute -top-1 -right-1 bg-white border border-pink-200 text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center text-pink-600 shadow-sm leading-none">
+                                                    <div className="absolute -top-1 -right-1 bg-white border border-pink-200 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center text-pink-600 shadow-sm leading-none">
                                                         {cIdx + 1}
                                                     </div>
                                                 </div>

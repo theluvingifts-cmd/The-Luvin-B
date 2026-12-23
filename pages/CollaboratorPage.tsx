@@ -336,7 +336,7 @@ const CollaboratorPage: React.FC = () => {
                             <p className="text-xs font-bold text-gray-400 uppercase mb-3">{t('collaborator.payment_info')}</p>
                             <div className="space-y-4">
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">{t('collaborator.bank_name')}</label>
+                                    <label className="block text-[11px] font-bold text-gray-400 uppercase mb-1">{t('collaborator.bank_name')}</label>
                                     <input 
                                         type="text" 
                                         placeholder={t('collaborator.bank_name_placeholder') || "Ví dụ: MB Bank, Techcombank..."}
@@ -346,7 +346,7 @@ const CollaboratorPage: React.FC = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">{t('collaborator.bank_account')}</label>
+                                    <label className="block text-[11px] font-bold text-gray-400 uppercase mb-1">{t('collaborator.bank_account')}</label>
                                     <input 
                                         type="text" 
                                         className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-luvin-pink outline-none text-sm font-mono"
@@ -355,7 +355,7 @@ const CollaboratorPage: React.FC = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">{t('collaborator.bank_owner')}</label>
+                                    <label className="block text-[11px] font-bold text-gray-400 uppercase mb-1">{t('collaborator.bank_owner')}</label>
                                     <input 
                                         type="text" 
                                         className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-luvin-pink outline-none text-sm uppercase"
@@ -442,7 +442,7 @@ const CollaboratorPage: React.FC = () => {
                         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{t('collaborator.hello', { name: profile.fullName })}</h1>
                         <div className="flex items-center gap-3">
                             <p className="text-gray-500">{t('collaborator.ref_code', { code: profile.referralCode })}</p>
-                            <button onClick={() => setIsEditing(true)} className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded hover:bg-gray-200 font-bold">{t('collaborator.edit_profile')}</button>
+                            <button onClick={() => setIsEditing(true)} className="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded hover:bg-gray-200 font-bold">{t('collaborator.edit_profile')}</button>
                         </div>
                     </div>
                     <button onClick={handleLogout} className="text-gray-500 hover:text-red-600 font-medium">{t('collaborator.logout')}</button>
@@ -504,7 +504,7 @@ const CollaboratorPage: React.FC = () => {
                             </div>
                         </div>
                     )}
-                    <p className="text-[10px] text-gray-400 mt-4 italic">{t('collaborator.policy_note')}</p>
+                    <p className="text-[11px] text-gray-400 mt-4 italic">{t('collaborator.policy_note')}</p>
                 </div>
 
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8">
@@ -556,7 +556,7 @@ const CollaboratorPage: React.FC = () => {
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                         </button>
                                     </div>
-                                    <p className="text-[10px] text-gray-400 mb-4">{new Date(design.createdAt).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}</p>
+                                    <p className="text-[11px] text-gray-400 mb-4">{new Date(design.createdAt).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}</p>
                                     <div className="flex gap-2">
                                         <button 
                                             onClick={() => {
@@ -613,7 +613,7 @@ const CollaboratorPage: React.FC = () => {
                                             {formatCurrency(order.commissionAmount || order.totalPrice * COMMISSION_RATE, 'payment')}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
+                                            <span className={`px-2 py-1 rounded-full text-[11px] font-bold uppercase ${
                                                 order.status === 'Đã giao hàng' ? 'bg-green-100 text-green-700' :
                                                 order.status === 'Huỷ đơn' ? 'bg-red-100 text-red-700' :
                                                 'bg-yellow-100 text-yellow-700'
@@ -625,13 +625,13 @@ const CollaboratorPage: React.FC = () => {
                                         </td>
                                         <td className="px-6 py-4">
                                             {order.status === 'Đã giao hàng' ? (
-                                                <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
+                                                <span className={`px-2 py-1 rounded-full text-[11px] font-bold uppercase ${
                                                     order.commissionPaid ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'
                                                 }`}>
                                                     {order.commissionPaid ? t('collaborator.paid') : t('collaborator.unpaid_status')}
                                                 </span>
                                             ) : (
-                                                <span className="text-gray-400 text-[10px]">—</span>
+                                                <span className="text-gray-400 text-[11px]">—</span>
                                             )}
                                         </td>
                                     </tr>
