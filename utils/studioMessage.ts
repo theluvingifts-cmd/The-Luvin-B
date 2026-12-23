@@ -1,11 +1,10 @@
-import { formatCurrency, type PriceBreakdownItem } from './pricing';
+import { formatCurrency } from './pricing';
 
-/** Tin nhắn khách dán vào Zalo: đủ thông tin để shop dựng lại đúng thiết kế trong studio. */
-export const buildStudioMessage = ({ intro, name, breakdown, totalLabel, total, imageLine }: {
-    intro: string; name: string; breakdown: PriceBreakdownItem[]; totalLabel: string; total: number; imageLine?: string;
+/** Tin nhắn ngắn khách dán vào Zalo. Muốn shop xem thiết kế thật thì khách lưu mẫu rồi chia sẻ. */
+export const buildStudioMessage = ({ intro, name, totalLabel, total, imageLine }: {
+    intro: string; name: string; totalLabel: string; total: number; imageLine?: string;
 }): string => [
     `${intro}${name}`,
-    ...breakdown.map(item => `- ${item.label}`),
     `${totalLabel} ${formatCurrency(total)}`,
     ...(imageLine ? [imageLine] : []),
 ].join('\n');

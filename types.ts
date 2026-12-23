@@ -1,7 +1,7 @@
 
 // types.ts
 
-export type Page = 'home' | 'builder' | 'collection' | 'lego-collection' | 'gallery-collection' | 'feedback' | 'order-lookup' | 'contact' | 'cart' | 'checkout' | 'order-confirmation' | 'admin' | 'about' | 'warranty' | 'business' | 'ctv' | 'catalog';
+export type Page = 'home' | 'builder' | 'collection' | 'lego-collection' | 'gallery-collection' | 'feedback' | 'order-lookup' | 'contact' | 'cart' | 'checkout' | 'order-confirmation' | 'admin' | 'about' | 'warranty' | 'business' | 'ctv' | 'catalog' | 'mau-da-luu';
 
 export type StaffRole = 'admin' | 'warehouse';
 
@@ -162,6 +162,8 @@ export interface FrameConfig {
   quantity?: number;
   price?: number;
   templateId?: string;
+  /** Mẫu đã lưu trên web mà bản thiết kế này đang sửa tiếp. */
+  savedDesignId?: string;
   isSimpleMode?: boolean;
   isMuseumStyle?: boolean;
   customFormData?: Record<string, string>; 

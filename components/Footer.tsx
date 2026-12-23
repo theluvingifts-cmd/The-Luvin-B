@@ -71,6 +71,7 @@ export const Footer: React.FC<{ navigateTo: (page: Page) => void, config?: Store
                 <div>
                     <h3 className="font-bold text-base mb-3 uppercase tracking-wider">{t('footer.support')}</h3>
                     <ul className="space-y-2 opacity-80">
+                        <li><button onClick={() => navigateTo('mau-da-luu')} className="hover:text-primary transition-colors">{t('saved.title')}</button></li>
                         <li><button onClick={() => navigateTo('order-lookup')} className="hover:text-primary transition-colors">{t('nav.lookup')}</button></li>
                         <li><button onClick={() => navigateTo('warranty')} className="hover:text-primary transition-colors">{t('warranty.warranty_title')}</button></li>
                         <li><button onClick={() => navigateTo('business')} className="hover:text-primary transition-colors">{t('nav.business')}</button></li>

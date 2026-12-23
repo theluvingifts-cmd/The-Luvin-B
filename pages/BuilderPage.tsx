@@ -8,7 +8,7 @@ import {
     LEGO_PARTS, 
     INITIAL_FRAME_CONFIG,
 } from '../constants';
-import { AlignCenter, AlignLeft, AlignRight, AlignHorizontalJustifyCenter, AlignVerticalJustifyCenter, Crosshair, FlipHorizontal, Redo2, RotateCcw, Save, Share2, Trash2, Undo2 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, AlignHorizontalJustifyCenter, AlignVerticalJustifyCenter, BookmarkPlus, Crosshair, FlipHorizontal, Redo2, RotateCcw, Save, Share2, Trash2, Undo2 } from 'lucide-react';
 import FramePreview from '../components/FramePreview';
 import { uploadFile } from '../services/uploadService';
 import { calculatePrice, formatCurrency, FREE_SHIPPING_THRESHOLD } from '../utils/pricing';
@@ -19,7 +19,7 @@ import { trackFunnelStep } from '../services/analyticsService';
 import { dataURLToBlob, preloadImage, safeJsonStringify } from '../utils/helpers';
 import { isTypingTarget } from '../utils/keyboard';
 import { CONSULT_ZALO_URL, PURCHASING_ENABLED } from '../config/purchasing';
-import { moveHistory, pushHistory, startHistory } from '../utils/history';
+import { mapCurrentDesign, moveHistory, pushHistory, startHistory } from '../utils/history';
 import { buildStudioMessage } from '../utils/studioMessage';
 import { saveSharedDesign, getSharedDesign, saveCTVDesign } from '../services/shareService';
 
@@ -28,6 +28,8 @@ import { Step1Frame } from '../components/builder/Step1';
 import { Step2BackgroundAndDecorations } from '../components/builder/Step2';
 import { Step3Characters } from '../components/builder/Step3';
 import { Step4Summary } from '../components/builder/Step4';
+import { useSaveDesign } from '../components/SaveDesignNotice';
+import { shrinkImage } from '../utils/designImages';
 import { ColorSwatches } from '../components/builder/ColorSwatches';
 import { useLanguage } from '../src/contexts/LanguageContext';
 
@@ -416,6 +418,7 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   const [isCTV, setIsCTV] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [designName, setDesignName] = useState('');
+  const savedDesign = useSaveDesign(() => navigateTo('mau-da-luu'));
 
   const [urgencyTimeLeft, setUrgencyTimeLeft] = useState(900);
   const urgencyTimerRef = useRef<any>(null);
@@ -644,7 +647,8 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
       } catch (e) {}
 
       // Save design to Firestore
-      const designId = await saveSharedDesign(config, userPhone);
+      const { savedDesignId, ...sharedConfig } = config; // mã mẫu đã lưu là của riêng khách này
+      const designId = await saveSharedDesign(sharedConfig, userPhone);
       setIsSaving(false);
 
       if (!designId) {
@@ -1009,7 +1013,6 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
           await navigator.clipboard.writeText(buildStudioMessage({
               intro: t('collection.zalo_message_prefix'),
               name: template?.name || t('studio.own_design'),
-              breakdown: priceBreakdown,
               totalLabel: t('studio.subtotal_label'),
               total: totalPrice,
               imageLine: imageUrl?.startsWith('http') ? `${t('collection.sample_image')}${imageUrl}` : undefined,
@@ -1019,6 +1022,24 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
           console.error(err);
       }
       openZalo();
+  };
+
+  const handleSaveDesign = () => {
+      const template = templates.find(item => item.id === config.templateId);
+      const blank = safeJsonStringify(INITIAL_FRAME_CONFIG);
+      savedDesign.save({
+          config,
+          editor: 'studio',
+          templateId: config.templateId,
+          templateName: template?.name || t('studio.own_design'),
+          previewUrl: template?.imageUrl,
+      }, ({ id }) => {
+          const link = (item: string) => safeJsonStringify({ ...JSON.parse(item), savedDesignId: id });
+          // Khách bấm Làm mẫu mới trong lúc đang lưu thì không gắn mẫu vừa lưu vào bản trắng
+          setConfig(prev => prev === INITIAL_FRAME_CONFIG ? prev : { ...prev, savedDesignId: id });
+          // Gắn luôn vào các bước hoàn tác của thiết kế này, để hoàn tác xong lưu tiếp vẫn vào đúng mẫu
+          setHistory(prev => mapCurrentDesign(prev, blank, link));
+      });
   };
 
   const handleCharacterDoubleClick = (charId: number) => {
@@ -1045,11 +1066,12 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
     const file = e.target.files?.[0];
     if (file) {
       const fileReader = new FileReader();
-      fileReader.onload = () => {
-        const result = fileReader.result;
-        if (typeof result === 'string') {
-          addCharm(result);
+      fileReader.onload = async () => {
+        try {
+          addCharm(await shrinkImage(fileReader.result as string));
           if (step !== 2) setStep(2);
+        } catch (err) {
+          showToast(t('studio.error_processing_image'), 'error');
         }
       };
       fileReader.readAsDataURL(file);
@@ -1123,12 +1145,13 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
                     ) : (
                         <>
                             <div className="flex items-center gap-1 sm:gap-1.5">
-                                <h3 className="font-bold text-gray-800 text-xs sm:text-base uppercase tracking-tight mr-1 max-[359px]:hidden">{t('studio.preview_short')}</h3>
+                                <h3 className="font-bold text-gray-800 text-xs sm:text-base uppercase tracking-tight mr-1 max-[429px]:hidden">{t('studio.preview_short')}</h3>
                                 <ToolButton label={t('studio.add_text')} text={t('studio.add_text')} onClick={addText}><span className="text-sm">T+</span></ToolButton>
                                 <ToolButton label={t('studio.add_image')} text={t('studio.add_image')} onClick={() => topCharmUploadRef.current?.click()}><span className="text-sm">🖼️</span></ToolButton>
                                 <input type="file" id="top-charm-upload" ref={topCharmUploadRef} accept="image/*" onChange={handleTopCharmUpload} className="hidden" />
                             </div>
                             <div className="flex items-center gap-1 sm:gap-1.5">
+                                {!PURCHASING_ENABLED && <ToolButton label={t('saved.save')} text={t('saved.save')} tone="text-luvin-rose hover:bg-pink-50" disabled={savedDesign.saving} onClick={handleSaveDesign}><BookmarkPlus className="w-4 h-4" /></ToolButton>}
                                 <ToolButton label={t('studio.undo')} onClick={handleUndo} disabled={history.index <= 0}><Undo2 className="w-4 h-4" /></ToolButton>
                                 <ToolButton label={t('studio.redo')} onClick={handleRedo} disabled={history.index >= history.items.length - 1}><Redo2 className="w-4 h-4" /></ToolButton>
                                 <ToolButton label={t('studio.reset_design')} tone="text-red-500 hover:bg-red-50" onClick={handleReset}><RotateCcw className="w-4 h-4" /></ToolButton>
@@ -1185,6 +1208,12 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
                         uploadedFonts={uploadedFonts} 
                         setPreviewFont={setPreviewFont} 
                       /></div>) : renderStepContent()}
+                  {!selectedText && step === 4 && !PURCHASING_ENABLED && (
+                      <div className="mt-4 p-4 border border-luvin-pink/40 rounded-2xl bg-white shadow-sm text-left space-y-3">
+                          <p className="text-sm text-gray-700">{t('saved.not_an_order')} {t('saved.same_device')}</p>
+                          <button type="button" onClick={handleSaveDesign} disabled={savedDesign.saving} className="w-full py-3 rounded-xl bg-luvin-pink text-gray-900 text-sm font-bold shadow-md hover:opacity-90 transition-colors disabled:opacity-60">{savedDesign.saving ? t('saved.saving') : t('saved.save')}</button>
+                      </div>
+                  )}
               </div>
               {!selectedText && (
                 <div className="lg:sticky lg:bottom-0 lg:bg-gray-50 lg:pb-3 lg:z-10">
@@ -1232,6 +1261,7 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
         </div>
       </div>
 
+      {savedDesign.notice}
       {showSaveModal && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fade-in">
               <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all scale-100">

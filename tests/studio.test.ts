@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HISTORY_LIMIT, moveHistory, pushHistory, startHistory } from '../utils/history';
+import { HISTORY_LIMIT, mapCurrentDesign, moveHistory, pushHistory, startHistory } from '../utils/history';
 import { getPartColors } from '../utils/partColors';
 import { buildStudioMessage } from '../utils/studioMessage';
 
@@ -12,6 +12,12 @@ test('hoàn tác, làm lại và rẽ nhánh', () => {
     h = pushHistory(moveHistory(h, 1), 'd');
     assert.deepEqual(h, { items: ['a', 'b', 'd'], index: 2 });
     assert.equal(pushHistory(h, 'd'), h);
+});
+
+test('gắn mã mẫu đã lưu chỉ vào các bước của thiết kế đang mở', () => {
+    const mark = (item: string) => `${item}*`;
+    assert.deepEqual(mapCurrentDesign({ items: ['a', 'trắng', 'b', 'c', 'trắng', 'd'], index: 3 }, 'trắng', mark).items, ['a', 'trắng', 'b*', 'c*', 'trắng', 'd']);
+    assert.deepEqual(mapCurrentDesign({ items: ['a', 'trắng'], index: 1 }, 'trắng', mark).items, ['a', 'trắng']);
 });
 
 test('lịch sử có giới hạn và vị trí luôn đúng', () => {
@@ -29,7 +35,7 @@ test('áo trơn có bảng màu mặc định, áo in thì không', () => {
     assert.deepEqual(getPartColors(undefined), []);
 });
 
-test('tin nhắn Zalo ghi đủ món và giá', () => {
-    const text = buildStudioMessage({ intro: 'Mẫu: ', name: 'A', breakdown: [{ label: '23x23cm', value: 1 }, { label: 'Tóc (NV1)', value: 2 }], totalLabel: 'Tạm tính:', total: 290000, imageLine: 'Ảnh: u' });
-    assert.match(text, /^Mẫu: A\n- 23x23cm\n- Tóc \(NV1\)\nTạm tính: 290\.000\s₫\nẢnh: u$/);
+test('tin nhắn Zalo ngắn gọn: mẫu, giá, ảnh', () => {
+    const text = buildStudioMessage({ intro: 'Mẫu: ', name: 'A', totalLabel: 'Tạm tính:', total: 290000, imageLine: 'Ảnh: u' });
+    assert.match(text, /^Mẫu: A\nTạm tính: 290\.000\s₫\nẢnh: u$/);
 });

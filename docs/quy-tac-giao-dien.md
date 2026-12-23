@@ -14,7 +14,7 @@ Mỗi màu chỉ mang một nghĩa.
 
 | Màu | Dùng cho | Class |
 |---|---|---|
-| Hồng Luvin `#efa3b5` | Đang chọn, bước hiện tại, tổng tiền, nút đi tiếp trong studio | `bg-luvin-pink`, `text-luvin-pink`, `border-luvin-pink` |
+| Hồng Luvin `#efa3b5` | Đang chọn, bước hiện tại, tổng tiền, nút đi tiếp trong studio, nút Lưu mẫu | `bg-luvin-pink`, `text-luvin-pink`, `border-luvin-pink` |
 | Hồng đậm `#b8566d` | Giá cỡ nhỏ, chữ hồng cần đọc rõ | `text-luvin-rose` |
 | Tối `gray-900` | Nút hành động chính ngoài studio: Chọn mẫu này, Bắt đầu thiết kế, Tra cứu, Chỉnh mẫu | `bg-gray-900 text-white` |
 | Xanh dương | Tư vấn qua Zalo, ghi chú | `bg-blue-600 text-white` hoặc `bg-blue-50 text-blue-600` |
@@ -65,7 +65,9 @@ Mỗi màu chỉ mang một nghĩa.
 - Studio chỉ mở từ menu "Studio Thiết kế" và nút "Bắt đầu thiết kế".
 - Studio trên điện thoại: khung xem trước luôn nằm trong tầm mắt khi chọn đồ.
 - Thanh công cụ không che thiết kế. Hoàn tác theo từng thao tác.
-- Nhắn tư vấn: chép sẵn tên mẫu, những gì khách đã chọn và giá để dán vào Zalo.
+- "Lưu mẫu": bấm là lưu thẳng lên web, hiện thông báo ngắn "Đã lưu mẫu thành công" kèm nút xem mẫu đã lưu. Không mở cửa sổ, không hỏi thêm, không bắt chép mã, không mở Zalo. Thông báo có câu "Chỉ lưu bản thiết kế, chưa phải đơn hàng".
+- Nhờ tư vấn là việc riêng ở trang Mẫu đã lưu: khách tích đồng ý thì shop mới xem được mẫu trong admin.
+- Web không tự gửi tin nhắn. Tin chép sẵn cho Zalo phải ngắn: tên mẫu, giá, ảnh; không liệt kê cấu hình.
 
 ## 9. Kiểm tra trước khi đẩy lên
 

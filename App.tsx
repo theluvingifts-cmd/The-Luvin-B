@@ -34,6 +34,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { PurchasePausedPage } from './pages/PurchasePausedPage';
 import { PURCHASING_ENABLED } from './config/purchasing';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
+import { SavedDesignsPage } from './pages/SavedDesignsPage';
 import { OrderLookupPage } from './pages/OrderLookupPage';
 import { AboutPage } from './pages/AboutPage';
 import { WarrantyPage } from './pages/WarrantyPage';
@@ -137,7 +138,7 @@ const App: React.FC = () => {
   // Determine currentPage from location for Header/Footer visibility
   const currentPage = useMemo<Page>(() => {
     const path = location.pathname.split('/')[1] || 'home';
-    const validPages: Page[] = ['home', 'builder', 'collection', 'lego-collection', 'gallery-collection', 'feedback', 'order-lookup', 'contact', 'cart', 'checkout', 'order-confirmation', 'admin', 'about', 'warranty', 'business', 'ctv'];
+    const validPages: Page[] = ['home', 'builder', 'collection', 'lego-collection', 'gallery-collection', 'feedback', 'order-lookup', 'contact', 'cart', 'checkout', 'order-confirmation', 'admin', 'about', 'warranty', 'business', 'ctv', 'mau-da-luu'];
     return validPages.includes(path as Page) ? (path as Page) : 'home';
   }, [location]);
   
@@ -157,7 +158,11 @@ const App: React.FC = () => {
 
   useEffect(() => {
     if (keepStoredDraft.current) return; // chưa cất được bản hỏng thì không ghi đè
-    localStorage.setItem(CACHE_KEY_DESIGN, safeJsonStringify(config));
+    try {
+        localStorage.setItem(CACHE_KEY_DESIGN, safeJsonStringify(config));
+    } catch (e) {
+        console.warn('Bộ nhớ trình duyệt đầy, chưa giữ được bản nháp.', e); // ảnh lớn; khách vẫn thiết kế tiếp được
+    }
   }, [config]);
 
   const [cartItems, setCartItems] = useState<FrameConfig[]>(() => {
@@ -565,14 +570,15 @@ const App: React.FC = () => {
                     />
                 } />
                 <Route path="/collection" element={<Navigate to="/collection/lego" replace />} />
-                <Route path="/collection/:productLine" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
-                <Route path="/collection/:productLine/:category" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
-                <Route path="/collection/:productLine/:category/:templateId" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
-                <Route path="/lego-collection" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} productLine="lego" editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
-                <Route path="/gallery-collection" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} productLine="gallery" editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
+                <Route path="/collection/:productLine" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} showToast={showToast} />} />
+                <Route path="/collection/:productLine/:category" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} showToast={showToast} />} />
+                <Route path="/collection/:productLine/:category/:templateId" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} showToast={showToast} />} />
+                <Route path="/lego-collection" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} productLine="lego" editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} showToast={showToast} />} />
+                <Route path="/gallery-collection" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} productLine="gallery" editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} showToast={showToast} />} />
                 <Route path="/cart" element={!PURCHASING_ENABLED ? <PurchasePausedPage navigateTo={navigateTo} /> : <CartPage cartItems={cartItems} onReselectItem={handleReselectItem} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} isEditingOrder={!!editingOrder} templates={templates} frames={frames} />} />
                 <Route path="/checkout" element={!PURCHASING_ENABLED ? <PurchasePausedPage navigateTo={navigateTo} /> : <CheckoutPage cartItems={orderableItems} allParts={allParts} onPlaceOrder={handlePlaceOrder} onZoomImage={setZoomedImageUrl} initialOrder={editingOrder} templates={templates} frames={frames} />} />
                 <Route path="/order-confirmation" element={<OrderConfirmationPage order={currentOrder} navigateTo={navigateTo} onZoomImage={setZoomedImageUrl} actionType={lastOrderAction} />} />
+                <Route path="/mau-da-luu" element={<SavedDesignsPage navigateTo={navigateTo} showToast={showToast} templates={templates} allParts={allParts} frames={frames} draft={config} onOpenInStudio={design => { setConfig(design); navigate('/builder/3'); window.scrollTo(0, 0); }} />} />
                 <Route path="/order-lookup" element={<OrderLookupPage onZoomImage={setZoomedImageUrl} onEditOrder={handleEditOrder} />} />
                 <Route path="/admin/*" element={<AdminPage showToast={showToast} />} />
                 <Route path="/ctv" element={<CollaboratorPage />} />

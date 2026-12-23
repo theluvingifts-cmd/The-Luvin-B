@@ -1,15 +1,17 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { CollectionTemplate, FrameConfig, FrameOption, LegoPart, Page, DraggableItem, LegoCharacterConfig, OutfitColor } from '../types';
-import { Scissors } from 'lucide-react';
+import { BookmarkPlus, Scissors } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { COLLECTION_TEMPLATES } from '../constants';
-import { type PriceBreakdownItem, calculatePrice, formatCurrency, CHARACTER_BASE_PRICE, getEffectivePrice, isPartOutOfStock, getPartImageUrl } from '../utils/pricing';
+import { calculatePrice, formatCurrency, CHARACTER_BASE_PRICE, getEffectivePrice, isPartOutOfStock, getPartImageUrl } from '../utils/pricing';
 import { slugify, getGalleryCounts, safeClone } from '../utils/helpers';
 import { findConceptIndex, getOrderPreviewImage } from '../utils/concept';
 import { CONSULT_ZALO_URL, PURCHASING_ENABLED } from '../config/purchasing';
 import { SmartImage } from '../components/shared/SmartImage';
+import { useSaveDesign } from '../components/SaveDesignNotice';
+import { openDesign } from '../services/savedDesignService';
 import { useLanguage } from '../src/contexts/LanguageContext';
 import { CharacterPreview } from '../components/shared/CharacterPreview';
 import { getCachedTemplates } from '../services/configService';
@@ -51,7 +53,8 @@ interface CollectionPageProps {
     initialConfig?: FrameConfig,
     onUpdateCart?: (config: FrameConfig) => void,
     onCancelEdit?: () => void,
-    storeConfig?: any
+    storeConfig?: any,
+    showToast?: (message: string, type: 'success' | 'error') => void
 }
 
 const fixOutOfStockParts = (config: FrameConfig, allParts: Record<string, LegoPart>): FrameConfig => {
@@ -97,10 +100,11 @@ const fixOutOfStockParts = (config: FrameConfig, allParts: Record<string, LegoPa
     return { ...config, characters: newCharacters, draggableItems: newDraggableItems };
 };
 
-export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCustomize, onAddToCart, templates: propTemplates, onZoomImage, allParts, frames, isLoadingParts, productLine: propProductLine, editingCartIndex, initialConfig, onUpdateCart, onCancelEdit, storeConfig }) => {
+export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCustomize, onAddToCart, templates: propTemplates, onZoomImage, allParts, frames, isLoadingParts, productLine: propProductLine, editingCartIndex, initialConfig, onUpdateCart, onCancelEdit, storeConfig, showToast }) => {
     const { t, language } = useLanguage();
     const { productLine: urlProductLine, category: urlCategory, templateId: urlTemplateId } = useParams();
     const navigate = useNavigate();
+    const savedDesignId = useSearchParams()[0].get('mau') || '';
     
     // 1. Initialize from Cache immediately
     const [displayTemplates, setDisplayTemplates] = useState<CollectionTemplate[]>(() => {
@@ -154,6 +158,15 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
     const [isCustomizing, setIsCustomizing] = useState(false);
     const [selectedConceptIndex, setSelectedConceptIndex] = useState<number>(0);
 
+    const savedDesign = useSaveDesign(() => navigateTo('mau-da-luu'));
+    const [isOpeningSaved, setIsOpeningSaved] = useState(false);
+    // Mẫu đang mở và cấu hình lúc vừa nạp: dữ liệu mẫu cập nhật ngầm không được đè lên phần khách đã chỉnh
+    const loadedKey = React.useRef('');
+    const loadedConfig = React.useRef<FrameConfig | null>(null);
+    const latestConfig = React.useRef<FrameConfig | null>(null);
+    latestConfig.current = customConfig;
+    useEffect(() => () => { loadedKey.current = ''; }, []); // rời trang rồi thì bỏ qua kết quả lưu, mở còn dở
+
     const handleSelectConcept = (idx: number) => {
         if (!selectedTemplate || !selectedTemplate.concepts || !selectedTemplate.concepts[idx]) return;
         setSelectedConceptIndex(idx);
@@ -180,14 +193,38 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
     // Handle initial template selection from URL
     useEffect(() => {
+        if (!urlTemplateId) loadedKey.current = '';
         if (urlTemplateId && displayTemplates.length > 0 && Object.keys(allParts).length > 0) {
             const template = displayTemplates.find(t => t.id === urlTemplateId);
             if (template) {
                 setSelectedTemplate(template);
+
+                const key = [urlTemplateId, editingCartIndex ?? '', savedDesignId].join('|');
+                const isSameDesign = loadedKey.current === key;
+                if (isSameDesign && latestConfig.current !== loadedConfig.current) return;
+                loadedKey.current = key;
+                const load = (config: FrameConfig) => {
+                    loadedConfig.current = config;
+                    setCustomConfig(config);
+                };
+
+                if (savedDesignId && !isSameDesign) {
+                    setIsOpeningSaved(true);
+                    openDesign(savedDesignId).then(({ config }) => {
+                        if (loadedKey.current !== key) return;
+                        setCustomConfig(config); // khác loadedConfig nên các lần cập nhật sau không đè lên
+                        setSelectedConceptIndex(Math.max(0, findConceptIndex(template, config)));
+                        setIsCustomizing(true);
+                    }).catch(error => {
+                        console.error(error);
+                        if (loadedKey.current !== key) return;
+                        showToast?.(t('saved.open_failed'), 'error');
+                    }).finally(() => { if (loadedKey.current === key) setIsOpeningSaved(false); });
+                } else if (!savedDesignId) setIsOpeningSaved(false);
                 
                 // If we're editing a cart item, use initialConfig
                 if (editingCartIndex !== null && editingCartIndex !== undefined && initialConfig && initialConfig.templateId === urlTemplateId) {
-                    setCustomConfig(initialConfig);
+                    load(initialConfig);
                     setSelectedConceptIndex(Math.max(0, findConceptIndex(template, initialConfig)));
                     setOrderNote(initialConfig.customFormData?.order_note || '');
                 } else {
@@ -195,7 +232,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                     const fixedConfig = fixOutOfStockParts(template.config, allParts);
                     const isGallery = template.productLine === 'gallery';
                     const counts = isGallery ? getGalleryCounts(fixedConfig, template) : { photoFrameCount: 0, lightCount: 0 };
-                    setCustomConfig({ 
+                    load({
                         ...fixedConfig, 
                         templateId: template.id,
                         galleryOptions: isGallery ? {
@@ -213,7 +250,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 }
             }
         }
-    }, [urlTemplateId, displayTemplates, allParts, editingCartIndex, initialConfig]);
+    }, [urlTemplateId, displayTemplates, allParts, editingCartIndex, initialConfig, savedDesignId]);
 
     const categories = useMemo(() => {
         const dynamicCats = new Set<string>();
@@ -662,7 +699,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         setEditingCharacterId(null);
     };
 
-    const { currentPrice, originalPrice, currentChoices = [] } = useMemo(() => {
+    const { currentPrice, originalPrice } = useMemo(() => {
         if (!customConfig || !selectedTemplate) return { currentPrice: 0, originalPrice: 0 };
         
         // Stabilize price during initial load
@@ -673,17 +710,17 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
         const { totalPrice, priceBreakdown } = calculatePrice(customConfig, allParts, frames, displayTemplates, selectedTemplate.id);
         const originalPrice = priceBreakdown.reduce((sum, item) => sum + (item.originalValue ?? item.value), 0);
-        return { currentPrice: totalPrice, originalPrice, currentChoices: priceBreakdown };
+        return { currentPrice: totalPrice, originalPrice };
     }, [customConfig, selectedTemplate, allParts, frames, displayTemplates, isLoadingParts]);
 
-    const handleContactZalo = (templateName: string, price: number, imageUrl: string, choices: PriceBreakdownItem[] = []) => {
+    const handleContactZalo = (templateName: string, price: number, imageUrl: string) => {
         let fullImageUrl = imageUrl;
         if (imageUrl && !imageUrl.startsWith('http')) {
             const origin = window.location.origin;
             const path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`;
             fullImageUrl = origin + path;
         }
-        const message = `${t('collection.zalo_message_prefix')}${templateName}${choices.map(item => `\n- ${item.label}`).join('')}\n- ${t('studio.price')}: ${formatCurrency(price)}\n- ${t('collection.sample_image')}${fullImageUrl}`;
+        const message = `${t('collection.zalo_message_prefix')}${templateName}\n- ${t('studio.price')}: ${formatCurrency(price)}\n- ${t('collection.sample_image')}${fullImageUrl}`;
         
         const openZalo = () => {
             // Trình duyệt trong app có thể chặn cửa sổ mới: khi đó mở ngay tại trang
@@ -992,6 +1029,25 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         setTimeout(scrollToCustomize, 100); // chờ phần tuỳ chỉnh hiện ra trên điện thoại
     };
 
+    const handleSaveDesign = () => {
+        if (!customConfig || !selectedTemplate) return;
+        const previewUrl = getOrderPreviewImage(selectedTemplate, customConfig);
+        const key = loadedKey.current;
+        savedDesign.save({
+            config: { ...customConfig, previewImageUrl: previewUrl },
+            editor: 'popup',
+            templateId: selectedTemplate.id,
+            templateName: selectedTemplate.name,
+            previewUrl,
+        }, ({ id }) => {
+            if (loadedKey.current !== key) return; // khách đã đóng hoặc chuyển sang mẫu khác
+            setCustomConfig(prev => prev && { ...prev, savedDesignId: id });
+            // Đưa mã vào địa chỉ để tải lại trang vẫn về đúng mẫu đã lưu; thiết kế đang mở sẵn nên không nạp lại
+            loadedKey.current = [urlTemplateId, editingCartIndex ?? '', id].join('|');
+            navigate(`?mau=${id}`, { replace: true });
+        });
+    };
+
     const scrollToNote = () => {
         if (noteSectionRef.current) {
             noteSectionRef.current.scrollIntoView({
@@ -1003,6 +1059,12 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
     return ( 
       <div className="min-h-screen bg-[#f1f3f5] pb-20 font-body text-site-text relative">
+        {savedDesign.notice}
+        {isOpeningSaved && selectedTemplate && (
+            <div role="status" aria-label={t('saved.opening')} className="fixed inset-0 z-[250] bg-white/70 flex items-center justify-center">
+                <div className="w-12 h-12 border-4 border-pink-100 border-t-luvin-pink rounded-full animate-spin" />
+            </div>
+        )}
         {/* Modal for Print Examples */}
         {showPrintExample && (
             <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={() => setShowPrintExample(null)}>
@@ -2173,11 +2235,21 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 {t('collection.customize_template')}
                             </button>
                         )}
+                        {!PURCHASING_ENABLED && (
+                            <button
+                                onClick={handleSaveDesign}
+                                disabled={savedDesign.saving}
+                                className="w-full disabled:opacity-60 px-2 py-3.5 bg-luvin-pink text-gray-900 rounded-2xl text-xs sm:text-sm font-bold border-2 border-luvin-pink shadow-md hover:opacity-90 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+                            >
+                                <BookmarkPlus className="w-4 h-4" />
+                                {savedDesign.saving ? t('saved.saving') : t('saved.save')}
+                            </button>
+                        )}
                         <button 
-                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, activePreviewImage, currentChoices)}
+                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, activePreviewImage)}
                             className={`w-full transition-all flex items-center justify-center gap-2 rounded-2xl ${PURCHASING_ENABLED
                                 ? 'py-3 bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100'
-                                : 'px-2 py-3.5 bg-blue-600 text-white text-xs sm:text-sm font-bold border-2 border-blue-600 shadow-lg shadow-blue-600/20 hover:bg-blue-700 hover:border-blue-700 active:scale-[0.98]'}`}
+                                : 'col-span-2 px-2 py-3 bg-blue-50 text-blue-600 text-xs sm:text-sm font-bold border border-blue-100 hover:bg-blue-100 active:scale-[0.98]'}`}
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />

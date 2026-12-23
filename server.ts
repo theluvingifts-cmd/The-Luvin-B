@@ -9,6 +9,7 @@ import fs from 'fs';
 import sendTelegramHandler from './api/send-telegram.js';
 import sendEmailHandler from './api/send-email.js';
 import exportReportHandler from './api/export-report.js';
+import savedDesignsHandler from './api/saved-designs.js';
 // import { runAutoCancelTask } from './services/autoCancelService.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -30,6 +31,8 @@ async function startServer() {
 
   startBackgroundTasks();
 
+  // Ảnh khách gửi lên khi lưu mẫu lớn hơn giới hạn mặc định 100KB (Vercel cho tối đa 4.5MB)
+  app.use('/api/saved-designs', express.json({ limit: '4.5mb' }));
   // Middleware to parse JSON bodies
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
@@ -61,6 +64,8 @@ async function startServer() {
       res.status(500).json({ error: 'Internal Server Error' });
     }
   });
+
+  app.all('/api/saved-designs', (req, res) => savedDesignsHandler(req, res));
 
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {

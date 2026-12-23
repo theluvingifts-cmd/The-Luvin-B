@@ -15,6 +15,7 @@ import type { Order, LegoPart, PresetBackground, CollectionTemplate, FeedbackIte
 import { AdminLogin } from '../components/admin/AdminLogin';
 import { AdminDashboard } from '../components/admin/AdminDashboard';
 import { AdminOrders } from '../components/admin/AdminOrders';
+import { AdminSavedDesigns } from '../components/admin/AdminSavedDesigns';
 import { AdminProducts } from '../components/admin/AdminProducts';
 import { AdminConfig } from '../components/admin/AdminConfig';
 import { AdminVouchers } from '../components/admin/AdminVouchers'; 
@@ -25,7 +26,7 @@ import { AdminStoryGenerator } from '../components/admin/AdminStoryGenerator';
 import { Logo } from '../components/shared/Logo';
 import { trackSession, subscribeToSession } from '../services/adminSessionService';
 
-type MainTab = 'dashboard' | 'orders' | 'products' | 'config' | 'marketing' | 'customers' | 'collaborators' | 'security' | 'story-generator';
+type MainTab = 'dashboard' | 'orders' | 'saved-designs' | 'products' | 'config' | 'marketing' | 'customers' | 'collaborators' | 'security' | 'story-generator';
 
 interface AdminPageProps {
     showToast?: (message: string, type: 'success' | 'error') => void;
@@ -257,7 +258,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ showToast }) => {
     // Redirect duy nhất cho nhân viên kho (chỉ được xem Đơn hàng)
     useEffect(() => {
         if (role === 'warehouse') {
-            const restrictedTabs = ['dashboard', 'products', 'config', 'marketing', 'customers'];
+            const restrictedTabs = ['dashboard', 'saved-designs', 'products', 'config', 'marketing', 'customers'];
             if (restrictedTabs.includes(activeTab)) {
                 handleTabChange('orders');
             }
@@ -279,6 +280,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ showToast }) => {
                                 <button onClick={() => handleTabChange('orders')} className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${activeTab === 'orders' ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'}`}>Đơn hàng</button>
                                 {role === 'admin' && (
                                     <>
+                                        <button onClick={() => handleTabChange('saved-designs')} className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${activeTab === 'saved-designs' ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'}`}>Mẫu tư vấn</button>
                                         <button onClick={() => handleTabChange('products')} className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${activeTab === 'products' ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'}`}>Sản phẩm</button>
                                         <button onClick={() => handleTabChange('customers')} className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${activeTab === 'customers' ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'}`}>Khách hàng</button>
                                         <button onClick={() => handleTabChange('marketing')} className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${activeTab === 'marketing' ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'}`}>Marketing</button>
@@ -320,6 +322,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ showToast }) => {
                         </button>
                         {role === 'admin' && (
                             <>
+                                <button onClick={() => handleTabChange('saved-designs')} className={`py-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'saved-designs' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500'}`}>Mẫu tư vấn</button>
                                 <button onClick={() => handleTabChange('products')} className={`py-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'products' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500'}`}>Sản phẩm</button>
                                 <button onClick={() => handleTabChange('customers')} className={`py-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'customers' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500'}`}>Khách hàng</button>
                                 <button onClick={() => handleTabChange('marketing')} className={`py-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'marketing' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500'}`}>Marketing</button>
@@ -336,6 +339,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ showToast }) => {
             <main className="max-w-[1600px] mx-auto py-4 sm:py-8 px-2 sm:px-6">
                 {activeTab === 'dashboard' && role === 'admin' && <AdminDashboard orders={orders} products={products} frames={frames} />}
                 {activeTab === 'orders' && <AdminOrders orders={orders} setOrders={setOrders} products={products} frames={frames} backgrounds={backgrounds} templates={templates} currentUser={currentUser} role={role} onRefreshProducts={async () => setProducts(await getAllParts())} storeConfig={storeConfig} ordersLimit={ordersLimit} setOrdersLimit={setOrdersLimit} />}
+                {activeTab === 'saved-designs' && role === 'admin' && <AdminSavedDesigns products={products} frames={frames} templates={templates} />}
                 {activeTab === 'products' && role === 'admin' && <AdminProducts products={products} frames={frames} backgrounds={backgrounds} templates={templates} onRefreshProducts={async () => setProducts(await getAllParts())} onRefreshFrames={async () => setFrames(await getAllFrames())} onRefreshBackgrounds={async () => setBackgrounds(await getAllBackgrounds())} onRefreshTemplates={async () => setTemplates(await getAllTemplates())} showToast={showToast} />}
                 {activeTab === 'config' && role === 'admin' && <AdminConfig storeConfig={storeConfig} setStoreConfig={setStoreConfig} feedbacks={feedbacks} onRefreshFeedbacks={async () => setFeedbackItems(await getAllFeedbacks())} />}
                 {activeTab === 'marketing' && role === 'admin' && <AdminVouchers />}

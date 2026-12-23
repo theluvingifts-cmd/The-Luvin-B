@@ -16,3 +16,11 @@ export const moveHistory = (h: DesignHistory, step: -1 | 1): DesignHistory => {
     const index = h.index + step;
     return index < 0 || index >= h.items.length ? h : { ...h, index };
 };
+
+/** Sửa các bước thuộc thiết kế đang mở; bản trắng là ranh giới giữa hai thiết kế. */
+export const mapCurrentDesign = (h: DesignHistory, blank: string, change: (item: string) => string): DesignHistory => {
+    if (h.items[h.index] === blank) return h;
+    const start = h.items.lastIndexOf(blank, h.index);
+    const end = h.items.indexOf(blank, h.index);
+    return { ...h, items: h.items.map((item, i) => i > start && (end === -1 || i < end) ? change(item) : item) };
+};
