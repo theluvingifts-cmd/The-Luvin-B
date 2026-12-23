@@ -47,6 +47,9 @@ declare var confetti: any;
 
 const CACHE_KEY_DESIGN = 'active_design_draft';
 
+// Luôn kèm Montserrat dự phòng, nếu không trình duyệt hiện Times trong lúc chờ font
+const fontStack = (name: string) => `'${name}', 'Montserrat', 'Montserrat Fallback', sans-serif`;
+
 const loadUploadedFonts = (fonts: CustomFont[]) => {
     if (!fonts || fonts.length === 0) return;
     
@@ -72,7 +75,8 @@ const loadUploadedFonts = (fonts: CustomFont[]) => {
             }
         `;
     });
-    style.innerHTML = css;
+    // Ghi lại y hệt cũng làm trình duyệt nạp lại font và chữ nhấp nháy
+    if (style.innerHTML !== css) style.innerHTML = css;
 };
 
 const updateMetaTags = (config: StoreConfig) => {
@@ -216,8 +220,8 @@ const App: React.FC = () => {
       const cleanHeadingFont = global.typography.headingFont.replace(/['"]/g, '');
       const cleanBodyFont = global.typography.bodyFont.replace(/['"]/g, '');
       
-      root.style.setProperty('--font-heading', `'${cleanHeadingFont}'`);
-      root.style.setProperty('--font-body', `'${cleanBodyFont}'`);
+      root.style.setProperty('--font-heading', fontStack(cleanHeadingFont));
+      root.style.setProperty('--font-body', fontStack(cleanBodyFont));
       root.style.setProperty('--radius-global', global.borderRadius);
       
       if (sections) {
@@ -237,7 +241,8 @@ const App: React.FC = () => {
   useLayoutEffect(() => {
       if (storeConfig.theme) {
           applyTheme(storeConfig.theme, storeConfig.uploadedFonts || []);
-      } else {
+      } else if (Object.keys(storeConfig).length > 0) {
+          // Chưa tải xong cấu hình thì giữ kiểu mặc định trong index.html, tránh đổi font 2 lần
           applyTheme(DEFAULT_THEME, []);
       }
   }, [storeConfig]);

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Page, FeedbackItem, CollectionTemplate } from '../types';
 import { COLLECTION_TEMPLATES, FEEDBACK_ITEMS } from '../constants';
-import { StoreConfig, getCachedConfig } from '../services/configService';
+import { StoreConfig, getCachedConfig, getCachedTemplates } from '../services/configService';
 import { formatCurrency } from '../utils/pricing';
 import { slugify } from '../utils/helpers';
 import { getTotalOrderCount } from '../services/orderService';
@@ -38,7 +38,10 @@ const TextSkeleton: React.FC<{ className: string }> = ({ className }) => (
     <div className={`bg-gray-200 animate-pulse rounded-lg ${className}`}></div>
 );
 
-export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConfig, feedbacks, templates }) => {
+export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConfig, feedbacks, templates: liveTemplates }) => {
+  // Dùng ngay danh sách mẫu đã lưu lần trước, có dữ liệu mới thì thay
+  const [cachedTemplates] = useState<CollectionTemplate[]>(() => getCachedTemplates() || []);
+  const templates = liveTemplates && liveTemplates.length > 0 ? liveTemplates : cachedTemplates;
   const { t } = useLanguage();
   const navigate = useNavigate();
   
@@ -239,24 +242,22 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
       </section>
 
       {/* Chọn nhanh theo dịp */}
-      {occasions.length > 0 && (
-        <section className="bg-white pt-8 pb-2" aria-label={t('home.browse_by_occasion')}>
-            <div className="container mx-auto px-6">
-                <h2 className="text-center text-sm font-bold text-gray-900 mb-4">{t('home.browse_by_occasion')}</h2>
-                <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1 md:flex-wrap md:justify-center">
-                    {occasions.map(name => (
-                        <button
-                            key={name}
-                            onClick={() => { navigate(`/collection/lego/${slugify(name)}`); window.scrollTo(0, 0); }}
-                            className="flex-shrink-0 px-4 py-2.5 rounded-full border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:border-luvin-pink hover:text-luvin-pink transition-colors"
-                        >
-                            {name}
-                        </button>
-                    ))}
-                </div>
-            </div>
-        </section>
-      )}
+      <section className="bg-white pt-8 pb-2" aria-label={t('home.browse_by_occasion')}>
+          <div className="container mx-auto px-6">
+              <h2 className="text-center text-sm font-bold text-gray-900 mb-4">{t('home.browse_by_occasion')}</h2>
+              <div className="flex gap-2 min-h-[48px] overflow-x-auto no-scrollbar -mx-6 px-6 pb-1 md:flex-wrap md:justify-center">
+                  {occasions.map(name => (
+                      <button
+                          key={name}
+                          onClick={() => { navigate(`/collection/lego/${slugify(name)}`); window.scrollTo(0, 0); }}
+                          className="flex-shrink-0 px-4 py-2.5 rounded-full border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:border-luvin-pink hover:text-luvin-pink transition-colors"
+                      >
+                          {name}
+                      </button>
+                  ))}
+              </div>
+          </div>
+      </section>
 
       {/* Trust Bar Section - CẬP NHẬT: Thông tin xử lý đơn hàng chính xác */}
       <section className="bg-white py-12 border-b border-gray-50">
@@ -287,6 +288,12 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                  {legoTemplates.length === 0 && [0, 1, 2, 3].map(i => (
+                      <div key={i} className="bg-white rounded-3xl overflow-hidden border border-gray-100">
+                          <div className="aspect-[3/4] bg-gray-100 animate-pulse"></div>
+                          <div className="h-[76px]"></div>
+                      </div>
+                  ))}
                   {legoTemplates.map((item, index) => (
                       <motion.div 
                         key={item.id || index} 

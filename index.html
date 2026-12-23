@@ -20,8 +20,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     
-    <!-- Poppins, Playfair Display & Montserrat -->
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
+    <!-- Montserrat (font chính) nằm cùng tên miền và tải trước để chữ không nhảy -->
+    <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/montserrat-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Font phụ cho studio và tuỳ chọn trong admin: tải ngầm, không chặn trang -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -50,68 +53,15 @@
     <meta property="twitter:description" id="twitter-description" content="Tạo nên món quà độc bản từ những mảnh ghép LEGO. Lưu giữ kỷ niệm theo cách riêng của bạn, tinh tế và đầy cảm xúc." />
     <meta property="twitter:image" id="twitter-image" content="https://firebasestorage.googleapis.com/v0/b/the-luvin.firebasestorage.app/o/uploads%2F1766151159202_bl4wsh_2.png?alt=media&token=6b6fbdcd-74d5-45da-a139-a0c977a43d1d" />
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              'luvin-pink': 'var(--color-primary)',
-              'luvin-cream': 'var(--color-secondary)',
-              primary: 'var(--color-primary)',
-              secondary: 'var(--color-secondary)',
-              accent: 'var(--color-accent)',
-              'site-bg': 'var(--color-bg)',
-              'site-text': 'var(--color-text)',
-            },
-            fontFamily: {
-              heading: ['var(--font-heading)', 'Playfair Display', 'serif'],
-              body: ['var(--font-body)', 'Montserrat', 'sans-serif'],
-              script: ['Dancing Script', 'cursive'], 
-            },
-            borderRadius: {
-              'global': 'var(--radius-global)',
-            },
-            boxShadow: {
-              'top': '0 -4px 6px -1px rgb(0 0 0 / 0.1), 0 -2px 4px -2px rgb(0 0 0 / 0.1)',
-            },
-            animation: {
-              marquee: 'marquee 80s linear infinite',
-              'fade-in': 'fadeIn 0.5s ease-out forwards',
-              'bounce-small': 'bounceSmall 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-              'subtle-pulse': 'subtlePulse 2s infinite ease-in-out',
-              'bounce-slow': 'bounceSlow 3s infinite',
-            },
-            keyframes: {
-              marquee: {
-                '0%': { transform: 'translateX(0%)' },
-                '100%': { transform: 'translateX(-50%)' },
-              },
-              fadeIn: {
-                '0%': { opacity: '0', transform: 'translateY(10px)' },
-                '100%': { opacity: '1', transform: 'translateY(0)' },
-              },
-              bounceSmall: {
-                '0%, 100%': { transform: 'scale(1)' },
-                '50%': { transform: 'scale(0.95)' },
-              },
-              bounceSlow: {
-                '0%, 100%': { transform: 'translateY(-10%)', animationTimingFunction: 'cubic-bezier(0.8,0,1,1)' },
-                '50%': { transform: 'none', animationTimingFunction: 'cubic-bezier(0,0,0.2,1)' },
-              },
-              subtlePulse: {
-                '0%': { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(239, 163, 181, 0.4)' },
-                '50%': { transform: 'scale(1.02)', boxShadow: '0 0 10px 4px rgba(239, 163, 181, 0.2)' },
-                '100%': { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(239, 163, 181, 0)' },
-              }
-            },
-          }
-        }
-      }
-    </script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
+      @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/fonts/montserrat-vietnamese.woff2') format('woff2'); unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB; }
+      @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/fonts/montserrat-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+      @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 300 700; font-display: swap; src: url('/fonts/montserrat-latin.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+      /* Arial chỉnh cho rộng, cao bằng Montserrat: lúc chờ font, dòng chữ không đổi chỗ */
+      @font-face { font-family: 'Montserrat Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); size-adjust: 111.5%; ascent-override: 86.8%; descent-override: 22.5%; line-gap-override: 0.0%; }
+
       :root {
         color-scheme: light;
         --color-primary: #efa3b5;
@@ -121,8 +71,8 @@
         --color-accent: #e5a84b;
 
         /* Global Typography Variables - Direct Reference to Loaded Fonts */
-        --font-heading: 'Playfair Display', serif; 
-        --font-body: 'Montserrat', sans-serif;
+        --font-heading: 'Montserrat', 'Montserrat Fallback', sans-serif;
+        --font-body: 'Montserrat', 'Montserrat Fallback', sans-serif;
         
         --radius-global: 8px;
         --header-bg: rgba(255, 255, 255, 0.8);

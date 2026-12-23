@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, useLocation } from 'react-router-dom';
+import './src/tailwind.css';
 import App from './App';
 import { QuickSelectionPage } from './pages/QuickSelectionPage';
 import { AdminSelectionCodePage } from './pages/AdminSelectionCodePage';

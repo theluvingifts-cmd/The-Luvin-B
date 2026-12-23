@@ -2498,7 +2498,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     <div className="flex gap-2">
                                         <button 
                                             onClick={() => handleSelectTemplate(template)} 
-                                            className="flex-1 min-w-0 px-1 py-2.5 bg-gray-900 text-white rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center justify-center gap-1.5 hover:bg-primary transition-all active:scale-95 group/btn"
+                                            className="flex-1 min-w-0 px-1 py-2.5 bg-gray-900 text-white rounded-xl text-xs sm:text-sm font-bold leading-tight text-center flex items-center justify-center gap-1.5 hover:bg-primary transition-all active:scale-95 group/btn"
                                         >
                                             {t('collection.select_template')}
                                         </button>
