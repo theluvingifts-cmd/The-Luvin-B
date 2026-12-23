@@ -14,19 +14,21 @@ import { sendOrderTelegram, sendErrorTelegram } from './telegramService';
 import { cleanForFirestore } from '../utils/helpers';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { createAuditLog } from './auditService';
+import { isCancelledStatus } from '../utils/orderStatus';
 
 // Helper: Đếm số lượng từng part trong đơn hàng
 export const countPartsInOrder = (orderItems: Order['items']): Record<string, number> => {
     const counts: Record<string, number> = {};
 
     const addCount = (id: string | undefined, amount: number) => {
-        if (!id) return;
+        // Sticker khách tự tải có partId là URL/base64, không phải linh kiện trong kho.
+        if (!id || id.includes('/')) return;
         counts[id] = (counts[id] || 0) + amount;
     };
 
     orderItems.forEach(item => {
         const qty = item.quantity || 1;
-        item.characters?.forEach(char => {
+        (Array.isArray(item.characters) ? item.characters : []).forEach(char => {
             addCount(char.hair?.id, qty);
             addCount(char.face?.id, qty);
             addCount(char.shirt?.id, qty);
@@ -34,7 +36,7 @@ export const countPartsInOrder = (orderItems: Order['items']): Record<string, nu
             addCount(char.hat?.id, qty);
             addCount(char.set?.id, qty);
         });
-        item.draggableItems?.forEach(di => {
+        (Array.isArray(item.draggableItems) ? item.draggableItems : []).forEach(di => {
             // Không bỏ qua charm, đếm tất cả partId có trong draggableItems
             if (di.partId) {
                 addCount(di.partId, qty);
@@ -424,11 +426,16 @@ export const updateOrder = async (orderId: string, updates: Partial<Order>): Pro
         if (!currentDoc.exists()) return false;
         const currentData = currentDoc.data() as Order;
 
+        // Cờ này chỉ do hàm này quản lý, không nhận từ form sửa đơn.
+        delete updates.templateOrderCounted;
+        const wasCancelled = isCancelledStatus(currentData.status);
+        const willBeCancelled = isCancelledStatus(updates.status);
+
         // XỬ LÝ ROLLBACK KHI HỦY ĐƠN HÀNG HOẶC KHÔI PHỤC ĐƠN HÀNG
-        if (updates.status === 'Đã hủy' && currentData.status !== 'Đã hủy' && currentData.templateOrderCounted) {
+        if (willBeCancelled && !wasCancelled && currentData.templateOrderCounted) {
             await rollbackOrderStats(currentData);
             updates.templateOrderCounted = false;
-        } else if (updates.status && updates.status !== 'Đã hủy' && currentData.status === 'Đã hủy' && !currentData.templateOrderCounted) {
+        } else if (updates.status && !willBeCancelled && wasCancelled && currentData.templateOrderCounted === false) {
             // Khôi phục thống kê nếu đơn hàng được chuyển từ Hủy sang trạng thái khác
             await incrementOrderStats(currentData);
             updates.templateOrderCounted = true;
@@ -469,8 +476,8 @@ export const deleteOrder = async (orderId: string): Promise<boolean> => {
 
         if (snap.exists()) {
             const orderData = snap.data() as Order;
-            // Rollback statistics before deleting if not already cancelled/rolled back
-            if (orderData.templateOrderCounted && orderData.status !== 'Đã hủy') {
+            // Cờ còn true nghĩa là kho chưa được hoàn (kể cả đơn huỷ trước bản vá này)
+            if (orderData.templateOrderCounted) {
                 await rollbackOrderStats(orderData);
             }
         }
@@ -491,7 +498,12 @@ export const rollbackOrderStats = async (order: Order) => {
     try {
         const partsUsage = countPartsInOrder(order.items);
 
-        await runTransaction(db, async (transaction) => {
+        const applied = await runTransaction(db, async (transaction) => {
+            // Đọc lại cờ trong transaction để 2 admin thao tác cùng lúc không cộng/trừ kho 2 lần
+            const orderRef = doc(db, "orders", order.id);
+            const orderSnap = await transaction.get(orderRef);
+            if (!orderSnap.exists() || !orderSnap.data().templateOrderCounted) return false;
+
             // A. Template rollbacks
             const templateIncrements = new Map<string, number>();
             order.items.forEach(item => {
@@ -550,7 +562,11 @@ export const rollbackOrderStats = async (order: Order) => {
                     transaction.update(snap.ref, updates);
                 }
             }
+
+            transaction.update(orderRef, { templateOrderCounted: false });
+            return true;
         });
+        if (!applied) return;
 
         // BẢN GHI GIẢM TỔNG SỐ ĐƠN TÍCH LŨY TRONG CONFIG/STATS BẤT ĐỒNG BỘ
         try {
@@ -572,7 +588,12 @@ export const incrementOrderStats = async (order: Order) => {
     try {
         const partsUsage = countPartsInOrder(order.items);
 
-        await runTransaction(db, async (transaction) => {
+        const applied = await runTransaction(db, async (transaction) => {
+            // Đọc lại cờ trong transaction để 2 admin thao tác cùng lúc không cộng/trừ kho 2 lần
+            const orderRef = doc(db, "orders", order.id);
+            const orderSnap = await transaction.get(orderRef);
+            if (!orderSnap.exists() || orderSnap.data().templateOrderCounted !== false) return false;
+
             const templateIncrements = new Map<string, number>();
             order.items.forEach(item => {
                 if (item.templateId) {
@@ -630,7 +651,11 @@ export const incrementOrderStats = async (order: Order) => {
                     transaction.update(snap.ref, updates);
                 }
             }
+
+            transaction.update(orderRef, { templateOrderCounted: true });
+            return true;
         });
+        if (!applied) return;
 
         // TĂNG TỔNG SỐ ĐƠN TÍCH LŨY
         try {

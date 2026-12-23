@@ -2,6 +2,7 @@
 import { db } from '../config/firebase.js';
 import { doc, getDoc, collection, getDocs, query, orderBy } from 'firebase/firestore';
 import type { Order } from '../types';
+import { isCancelledStatus } from '../utils/orderStatus.js';
 
 export default async function handler(req: any, res: any) {
     // Only accept GET requests for exporting reports
@@ -172,7 +173,7 @@ function handleCustomersDataset(orders: Order[], type: string, res: any) {
         const key = phone || `${name}_${email}`;
         if (!key) return; // Bỏ qua nếu hoàn toàn trống thông tin
 
-        const isCancelled = order.status === 'Huỷ đơn' || order.status === 'Đã huỷ';
+        const isCancelled = isCancelledStatus(order.status);
         const orderValue = order.totalPrice || 0;
         const paidValue = order.amountPaid || 0;
 
@@ -258,7 +259,7 @@ function handleRevenueDataset(orders: Order[], type: string, res: any) {
         // Chuyển múi giờ VN để phân nhóm chính xác ngày Việt Nam
         const localDateStr = dateObj.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }); // sv-SE cho ra YYYY-MM-DD
 
-        const isCancelled = order.status === 'Huỷ đơn' || order.status === 'Đã huỷ';
+        const isCancelled = isCancelledStatus(order.status);
         const orderValue = order.totalPrice || 0;
         const paidValue = order.amountPaid || 0;
 
