@@ -18,6 +18,7 @@ import { getRecentOrders, incrementGlobalOrderCount } from '../services/orderSer
 import { incrementTemplatePurchaseCount } from '../services/templateService';
 import { trackFunnelStep } from '../services/analyticsService'; 
 import { dataURLToBlob, preloadImage, safeJsonStringify } from '../utils/helpers';
+import { PURCHASING_ENABLED } from '../config/purchasing';
 import { saveSharedDesign, getSharedDesign, saveCTVDesign } from '../services/shareService';
 
 // Sub-components
@@ -959,6 +960,7 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   };
 
   const handleAddToCartWrapper = async (andCheckout: boolean) => {
+    if (!PURCHASING_ENABLED) return;
     trackFunnelStep('add_to_cart'); 
     setIsSaving(true);
     try {
@@ -1069,7 +1071,7 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
             </div>
         </div>
         <h1 className="text-xl sm:text-3xl font-bold text-gray-800 mb-2">
-            {isEditingOrder ? t('studio.edit_order') : t('studio.design_and_buy')}
+            {isEditingOrder ? t('studio.edit_order') : t(PURCHASING_ENABLED ? 'studio.design_and_buy' : 'nav.studio')}
         </h1>
         
         <StepIndicator currentStep={step} setStep={setStep} />

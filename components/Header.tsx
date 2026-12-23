@@ -4,6 +4,7 @@ import type { Page } from '../types';
 import { StoreConfig } from '../services/configService';
 import { Logo } from './shared/Logo';
 import { useLanguage } from '../src/contexts/LanguageContext';
+import { PURCHASING_ENABLED } from '../config/purchasing';
 
 interface HeaderProps {
     navigateTo: (page: Page) => void;
@@ -91,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({ navigateTo, cartCount, onCartCli
                 </button>
             </div>
 
-            <button 
+            {PURCHASING_ENABLED && <button 
                 id="cart-icon-desktop" 
                 onClick={onCartClick} 
                 className={`relative hover:text-primary transition-colors ${isCartShaking ? 'animate-cart-shake' : ''}`}
@@ -105,7 +106,7 @@ export const Header: React.FC<HeaderProps> = ({ navigateTo, cartCount, onCartCli
               {cartCount > 0 && <span className="absolute -top-2 -right-2.5 bg-primary text-white text-[10px] rounded-full h-4.5 w-4.5 min-w-[18px] flex items-center justify-center transition-transform duration-200 transform scale-100 shadow-sm font-bold border border-white">
                 {cartCount}
               </span>}
-            </button>
+            </button>}
           </div>
           <div className="md:hidden flex items-center gap-3">
             {/* Language Switcher Mobile */}
@@ -114,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({ navigateTo, cartCount, onCartCli
                 <button onClick={() => setLanguage('en')} className={`text-[8px] font-black ${language === 'en' ? 'text-primary' : 'text-gray-400'}`}>EN</button>
             </div>
 
-            <button 
+            {PURCHASING_ENABLED && <button 
                 id="cart-icon-mobile" 
                 onClick={onCartClick} 
                 className={`relative p-1 ${isCartShaking ? 'animate-cart-shake' : ''}`}
@@ -128,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({ navigateTo, cartCount, onCartCli
                 {cartCount > 0 && <span className="absolute -top-0.5 -right-1 bg-primary text-white text-[9px] rounded-full h-4 w-4 flex items-center justify-center shadow-sm font-bold border border-white">
                   {cartCount}
                 </span>}
-            </button>
+            </button>}
             <button onClick={() => setIsMenuOpen(true)} className="focus:outline-none p-1" style={{ color: 'inherit' }}>
               <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>

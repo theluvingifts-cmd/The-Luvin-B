@@ -8,7 +8,7 @@ import {
     FEEDBACK_ITEMS, 
     FRAME_OPTIONS,
 } from './constants';
-import { createOrder, updateOrder, countPartsInOrder } from './services/orderService'; 
+import { createPublicOrder, updateOrder, countPartsInOrder } from './services/orderService'; 
 import { getAllParts, adjustStock } from './services/productService'; 
 import { getAllBackgrounds } from './services/backgroundService'; 
 import { getStoreConfig, DEFAULT_THEME, StoreConfig } from './services/configService'; 
@@ -30,6 +30,8 @@ import { BuilderPage } from './pages/BuilderPage';
 import { CollectionPage } from './pages/CollectionPage';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
+import { PurchasePausedPage } from './pages/PurchasePausedPage';
+import { PURCHASING_ENABLED } from './config/purchasing';
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage';
 import { OrderLookupPage } from './pages/OrderLookupPage';
 import { AboutPage } from './pages/AboutPage';
@@ -159,6 +161,7 @@ const App: React.FC = () => {
   const [lastOrderAction, setLastOrderAction] = useState<'create' | 'update'>('create');
 
   useEffect(() => {
+      if (!PURCHASING_ENABLED) return; // giữ nguyên giỏ cũ trong máy khách
       try {
           localStorage.setItem('shopping_cart', safeJsonStringify(cartItems));
       } catch (error) {
@@ -390,6 +393,7 @@ const App: React.FC = () => {
   }, []);
 
   const handleAddToCart = (newConfig: FrameConfig, openCart = true) => {
+    if (!PURCHASING_ENABLED) return;
     setCartItems(prev => [...prev, { ...newConfig, quantity: 1 }]);
     setIsCartShaking(true);
     setTimeout(() => setIsCartShaking(false), 500); 
@@ -437,12 +441,14 @@ const App: React.FC = () => {
   };
 
   const handleEditOrder = (order: Order) => {
+      if (!PURCHASING_ENABLED) return;
       setCartItems(order.items);
       setEditingOrder(order);
       navigateTo('cart');
   };
 
   const handlePlaceOrder = async (orderData: Omit<Order, 'status' | 'createdAt'>) => {
+    if (!PURCHASING_ENABLED) throw new Error('Web đang tạm ngừng nhận đơn.');
     if (editingOrder) {
         setLastOrderAction('update');
         const oldParts = countPartsInOrder(editingOrder.items);
@@ -475,7 +481,7 @@ const App: React.FC = () => {
         return;
     }
     setLastOrderAction('create');
-    const res = await createOrder(orderData);
+    const res = await createPublicOrder(orderData);
     if (res.success && res.data) {
         setCurrentOrder(res.data);
         // Refresh templates to show new purchase counts
@@ -535,8 +541,8 @@ const App: React.FC = () => {
                 <Route path="/collection/:productLine/:category/:templateId" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
                 <Route path="/lego-collection" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} productLine="lego" editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
                 <Route path="/gallery-collection" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} productLine="gallery" editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
-                <Route path="/cart" element={<CartPage cartItems={cartItems} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} isEditingOrder={!!editingOrder} templates={templates} frames={frames} />} />
-                <Route path="/checkout" element={<CheckoutPage cartItems={cartItems} allParts={allParts} onPlaceOrder={handlePlaceOrder} onZoomImage={setZoomedImageUrl} initialOrder={editingOrder} templates={templates} frames={frames} />} />
+                <Route path="/cart" element={!PURCHASING_ENABLED ? <PurchasePausedPage navigateTo={navigateTo} /> : <CartPage cartItems={cartItems} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} isEditingOrder={!!editingOrder} templates={templates} frames={frames} />} />
+                <Route path="/checkout" element={!PURCHASING_ENABLED ? <PurchasePausedPage navigateTo={navigateTo} /> : <CheckoutPage cartItems={cartItems} allParts={allParts} onPlaceOrder={handlePlaceOrder} onZoomImage={setZoomedImageUrl} initialOrder={editingOrder} templates={templates} frames={frames} />} />
                 <Route path="/order-confirmation" element={<OrderConfirmationPage order={currentOrder} navigateTo={navigateTo} onZoomImage={setZoomedImageUrl} actionType={lastOrderAction} />} />
                 <Route path="/order-lookup" element={<OrderLookupPage onZoomImage={setZoomedImageUrl} onEditOrder={handleEditOrder} />} />
                 <Route path="/admin/*" element={<AdminPage showToast={showToast} />} />
@@ -550,7 +556,7 @@ const App: React.FC = () => {
             </Routes>
         </main>
         {currentPage !== 'admin' && <Footer navigateTo={navigateTo} config={storeConfig} />}
-        <CartPanel isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cartItems={cartItems} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} templates={templates} frames={frames} />
+        {PURCHASING_ENABLED && <CartPanel isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cartItems={cartItems} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} templates={templates} frames={frames} />}
         {zoomedImageUrl && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setZoomedImageUrl(null)}>
                 <button className="absolute top-4 right-4 text-white hover:text-gray-300 p-2"><svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"></path></svg></button>
