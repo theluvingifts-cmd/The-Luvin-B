@@ -341,13 +341,14 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
                   </div>
                   <div className="w-full md:w-1/2 text-center md:text-left">
                       <span className="text-luvin-pink font-bold tracking-widest text-xs uppercase mb-2 block">{t('about.our_story')}</span>
-                      <h2 className="font-heading text-4xl md:text-5xl font-bold text-gray-900 mb-6">
+                      {/* Ô xám chỉ hiện lúc cấu hình chưa tải xong; shop để trống tiêu đề thì ẩn hẳn */}
+                      {(!localConfig || localConfig.homeStoryTitle) && <h2 className="font-heading text-4xl md:text-5xl font-bold text-gray-900 mb-6">
                           {localConfig?.homeStoryTitle ? (
                               <span dangerouslySetInnerHTML={{ __html: localConfig.homeStoryTitle }}></span>
                           ) : (
                               <TextSkeleton className="h-12 w-full max-w-sm mx-auto md:mx-0" />
                           )}
-                      </h2>
+                      </h2>}
                       <div className="text-gray-600 mb-6 leading-loose whitespace-pre-line text-left">
                           {localConfig?.homeStoryContent ? (
                               localConfig.homeStoryContent
