@@ -3,12 +3,13 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Order, LegoPart, FrameOption, LegoCharacterConfig, DraggableItem, FrameConfig, FormField, PresetBackground, CollectionTemplate } from '../../types';
 import { db } from '../../config/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
-import { updateOrder, deleteOrder, countPartsInOrder, createOrder } from '../../services/orderService';
+import { updateOrder, deleteOrder, countPartsInOrder, createOrder, getOrderById } from '../../services/orderService';
 import { sendThankYouEmail } from '../../services/emailService';
 import { uploadFile } from '../../services/uploadService';
 import { adjustStock } from '../../services/productService';
 import { StoreConfig } from '../../services/configService';
 import { calculatePrice, formatCurrency, isPartOutOfStock } from '../../utils/pricing';
+import { canAutoCancel } from '../../utils/autoCancel';
 import { DateInput } from '../ui/DateInput';
 import { StatusDropdown } from './shared/StatusDropdown';
 import { FRAME_OPTIONS, LEGO_PARTS, INITIAL_FRAME_CONFIG } from '../../constants';
@@ -258,12 +259,7 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
             if (hasCheckedAutoCancel || role !== 'admin' || orders.length === 0) return;
             
             const now = Date.now();
-            const CANCELLATION_TIMEOUT_MS = 2 * 24 * 60 * 60 * 1000; // 48 hours
-            
-            const expiredOrders = orders.filter(o => 
-                o.status === 'Chờ thanh toán' && 
-                (o.createdAt && (now - o.createdAt >= CANCELLATION_TIMEOUT_MS))
-            );
+            const expiredOrders = orders.filter(o => canAutoCancel(o, now));
 
             if (expiredOrders.length > 0) {
                 console.log(`[AutoCancel] Found ${expiredOrders.length} expired orders.`);
@@ -272,6 +268,9 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
                 let successCount = 0;
                 for (const order of expiredOrders) {
                     try {
+                        // Đọc lại bản mới nhất: khách có thể vừa gửi bill
+                        const latest = await getOrderById(order.id);
+                        if (!latest || !canAutoCancel(latest, now)) continue;
                         const success = await updateOrder(order.id, { 
                             status: 'Huỷ đơn',
                             internalNotes: (order.internalNotes || '') + '\n[Hệ thống] Tự động huỷ do quá 48h chưa thanh toán.',
