@@ -341,7 +341,7 @@ interface BuilderPageProps {
     setConfig: React.Dispatch<React.SetStateAction<FrameConfig>>; 
     navigateTo: (p:Page) => void; 
     onAddToCart: (config: FrameConfig, openCartPanel?: boolean) => void; 
-    onUpdateCart: (config: FrameConfig) => void; 
+    onUpdateCart: (config: FrameConfig, openCart?: boolean) => void; 
     showToast: (message: string, type: 'success' | 'error') => void;
     legoParts: typeof LEGO_PARTS; 
     backgrounds: any[]; 
@@ -983,8 +983,8 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
              return;
         }
         const finalConfig = { ...config, previewImageUrl: cloudUrl };
-        if (editingCartIndex !== null && !andCheckout) {
-            onUpdateCart(finalConfig);
+        if (editingCartIndex !== null) {
+            onUpdateCart(finalConfig, !andCheckout);
         } else {
             onAddToCart({ ...finalConfig, quantity: 1 }, !andCheckout);
         }

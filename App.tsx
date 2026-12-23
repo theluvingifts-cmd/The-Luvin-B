@@ -39,6 +39,7 @@ import { BusinessPage } from './pages/BusinessPage';
 import { CharacterCatalogPage } from './pages/CharacterCatalogPage';
 import CollaboratorPage from './pages/CollaboratorPage';
 import { categorizeParts, safeJsonStringify } from './utils/helpers';
+import { editingIndexAfterRemove, isEditingPath } from './utils/cartEditing';
 
 declare var confetti: any;
 
@@ -405,12 +406,12 @@ const App: React.FC = () => {
     if (openCart) setTimeout(() => setIsCartOpen(true), 800); 
   };
 
-  const handleUpdateCartItem = (updatedConfig: FrameConfig) => {
+  const handleUpdateCartItem = (updatedConfig: FrameConfig, openCart = true) => {
       if (editingCartIndex !== null) {
           setCartItems(prev => prev.map((item, i) => i === editingCartIndex ? { ...updatedConfig, quantity: item.quantity } : item)); 
           setEditingCartIndex(null);
           setConfig(INITIAL_FRAME_CONFIG); 
-          setIsCartOpen(true); 
+          if (openCart) setIsCartOpen(true); 
       }
   };
 
@@ -446,7 +447,18 @@ const App: React.FC = () => {
       setIsCartOpen(true);
   };
 
-  const handleRemoveCartItem = (index: number) => setCartItems(prev => prev.filter((_, i) => i !== index));
+  const handleRemoveCartItem = (index: number) => {
+      setCartItems(prev => prev.filter((_, i) => i !== index));
+      setEditingCartIndex(prev => editingIndexAfterRemove(prev, index));
+  };
+
+  // Rời màn hình sửa món thì thôi chế độ sửa, để lần thêm giỏ sau không ghi đè món cũ.
+  // Chỉ chạy khi đổi đường dẫn: lúc bấm Sửa, editingCartIndex được đặt trước khi trang chuyển.
+  useEffect(() => {
+      if (editingCartIndex !== null && !isEditingPath(location.pathname, cartItems[editingCartIndex]?.templateId)) {
+          setEditingCartIndex(null);
+      }
+  }, [location.pathname]);
 
   const handleUpdateCartQuantity = (index: number, newQuantity: number) => {
       if (newQuantity < 1) return;
