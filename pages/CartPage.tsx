@@ -4,12 +4,15 @@ import { FrameConfig, LegoPart, Page, CollectionTemplate, FrameOption } from '..
 import { calculatePrice, formatCurrency } from '../utils/pricing';
 import { getGalleryCounts } from '../utils/helpers';
 import { FRAME_OPTIONS } from '../constants';
+import { DamagedCartItem } from '../components/DamagedCartItem';
+import { isDamagedDesign, usableItems } from '../utils/damagedDesign';
 import { ZoomIcon } from '../components/ZoomIcon';
 import { useLanguage } from '../src/contexts/LanguageContext';
 import { CharacterPreview } from '../components/shared/CharacterPreview';
 
 interface CartPageProps {
     cartItems: FrameConfig[]; 
+    onReselectItem: (index: number) => void;
     onRemoveItem: (index: number) => void; 
     onEditItem: (index: number) => void; 
     allParts: Record<string, LegoPart>; 
@@ -21,9 +24,10 @@ interface CartPageProps {
     frames: FrameOption[];
 }
 
-export const CartPage: React.FC<CartPageProps> = ({ cartItems, onRemoveItem, onEditItem, allParts, navigateTo, onUpdateQuantity, onZoomImage, isEditingOrder, templates, frames }) => {
+export const CartPage: React.FC<CartPageProps> = ({ cartItems, onReselectItem, onRemoveItem, onEditItem, allParts, navigateTo, onUpdateQuantity, onZoomImage, isEditingOrder, templates, frames }) => {
     const { t } = useLanguage();
-    const totalCartPrice = cartItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates).totalPrice * (item.quantity || 1), 0);
+    const payableItems = usableItems(cartItems);
+    const totalCartPrice = payableItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates).totalPrice * (item.quantity || 1), 0);
 
     return (
         <div className="container mx-auto px-4 sm:px-6 py-8">
@@ -34,6 +38,9 @@ export const CartPage: React.FC<CartPageProps> = ({ cartItems, onRemoveItem, onE
                 <div className="max-w-4xl mx-auto">
                     <div className="space-y-6">
                         {cartItems.map((item, index) => {
+                            if (isDamagedDesign(item)) {
+                                return <DamagedCartItem key={index} item={item} onReselect={() => onReselectItem(index)} onRemove={() => onRemoveItem(index)} />;
+                            }
                             const { totalPrice } = calculatePrice(item, allParts, frames, templates);
                             const frame = frames.find(f => f.id === item.frameId) || frames[0] || FRAME_OPTIONS[0];
                             const quantity = item.quantity || 1;
@@ -148,7 +155,7 @@ export const CartPage: React.FC<CartPageProps> = ({ cartItems, onRemoveItem, onE
                             <span>{t('cart.summary')}:</span>
                             <span>{formatCurrency(totalCartPrice)}</span>
                         </div>
-                        <button onClick={() => navigateTo('checkout')} className="mt-4 w-full bg-luvin-pink text-gray-800 font-bold py-3 rounded-lg text-lg hover:opacity-90 transition-colors">
+                        <button onClick={() => navigateTo('checkout')} disabled={payableItems.length === 0} className="mt-4 w-full bg-luvin-pink text-gray-800 font-bold py-3 rounded-lg text-lg hover:opacity-90 transition-colors disabled:opacity-50">
                             {isEditingOrder ? t('common.next') : t('cart.checkout')}
                         </button>
                     </div>

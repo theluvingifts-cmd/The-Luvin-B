@@ -4,6 +4,8 @@ import { FrameConfig, LegoPart, Page, CollectionTemplate, FrameOption } from '..
 import { calculatePrice, formatCurrency, FREE_SHIPPING_THRESHOLD } from '../utils/pricing';
 import { getGalleryCounts } from '../utils/helpers';
 import { FRAME_OPTIONS } from '../constants';
+import { DamagedCartItem } from './DamagedCartItem';
+import { isDamagedDesign, usableItems } from '../utils/damagedDesign';
 import { ZoomIcon } from './ZoomIcon';
 import { useLanguage } from '../src/contexts/LanguageContext';
 
@@ -11,6 +13,7 @@ interface CartPanelProps {
   isOpen: boolean;
   onClose: () => void;
   cartItems: FrameConfig[];
+  onReselectItem: (index: number) => void;
   onRemoveItem: (index: number) => void;
   onEditItem: (index: number) => void; 
   allParts: Record<string, LegoPart>;
@@ -21,13 +24,14 @@ interface CartPanelProps {
   frames: FrameOption[];
 }
 
-export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems, onRemoveItem, onEditItem, allParts, navigateTo, onUpdateQuantity, onZoomImage, templates, frames }) => {
+export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems, onReselectItem, onRemoveItem, onEditItem, allParts, navigateTo, onUpdateQuantity, onZoomImage, templates, frames }) => {
   const { t } = useLanguage();
-  const subtotal = cartItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates).totalPrice * (item.quantity || 1), 0);
+  const payableItems = usableItems(cartItems);
+  const subtotal = payableItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates).totalPrice * (item.quantity || 1), 0);
   const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
   const percentage = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
 
-  const hasCustomPrint = cartItems.some(item => {
+  const hasCustomPrint = payableItems.some(item => {
     const { priceBreakdown } = calculatePrice(item, allParts, frames, templates);
     return priceBreakdown.some(pb => pb.label.includes('In mặt riêng') || pb.label.includes(t('studio.custom_print')));
   });
@@ -79,6 +83,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
         ) : (
           <div className="flex-grow overflow-y-auto p-4 space-y-4 custom-scrollbar">
             {cartItems.map((item, index) => {
+              if (isDamagedDesign(item)) {
+                return <DamagedCartItem key={index} compact item={item} onReselect={() => onReselectItem(index)} onRemove={() => onRemoveItem(index)} />;
+              }
               const { totalPrice } = calculatePrice(item, allParts, frames, templates);
               const frame = frames.find(f => f.id === item.frameId) || frames[0] || FRAME_OPTIONS[0];
               const quantity = item.quantity || 1;
