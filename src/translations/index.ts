@@ -346,6 +346,11 @@ export const translations: any = {
             messenger: "Messenger",
             hotline: "Hotline",
         },
+        purchase_paused: {
+            title: "Đặt hàng qua tư vấn",
+            desc: "Web hiện chỉ trưng bày mẫu. Bạn thích mẫu nào, nhắn shop qua Zalo để được tư vấn nhé.",
+            contact: "Nhắn Zalo cho shop",
+        },
         cart: {
             title: "Giỏ hàng",
             empty: "Giỏ hàng trống.",
@@ -1092,6 +1097,11 @@ export const translations: any = {
             chat_zalo: "Chat Zalo",
             messenger: "Messenger",
             hotline: "Hotline",
+        },
+        purchase_paused: {
+            title: "Order through our team",
+            desc: "This site currently shows our designs only. Message us on Zalo about any design you like.",
+            contact: "Message us on Zalo",
         },
         cart: {
             title: "Shopping Cart",

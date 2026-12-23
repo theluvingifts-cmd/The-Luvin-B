@@ -7,6 +7,7 @@ import { MOCK_ORDERS, FRAME_OPTIONS } from '../constants';
 import { formatCurrency } from '../utils/pricing';
 import { getAllFrames } from '../services/frameService';
 import { useLanguage } from '../src/contexts/LanguageContext';
+import { PURCHASING_ENABLED } from '../config/purchasing';
 
 // Orders that can be edited by customer must not have these statuses
 const PACKED_STATUSES = ['Đang đóng hàng', 'Chờ chuyển hàng', 'Gửi hàng đi', 'Đã giao hàng', 'Huỷ đơn', 'Xoá đơn'];
@@ -310,7 +311,7 @@ export const OrderLookupPage: React.FC<{onZoomImage: (url: string) => void; onEd
                                     <p className="text-sm text-gray-500 mt-1">{t('order_lookup.order_date', { date: foundOrder.createdAt ? (language === 'en' ? new Date(foundOrder.createdAt).toLocaleDateString('en-US') : new Date(foundOrder.createdAt).toLocaleDateString('vi-VN')) : '---' })}</p>
                                 </div>
                                 
-                                {!PACKED_STATUSES.includes(foundOrder.status) && (
+                                {PURCHASING_ENABLED && !PACKED_STATUSES.includes(foundOrder.status) && (
                                     <button 
                                         onClick={() => onEditOrder(foundOrder as Order)}
                                         className="group bg-white border border-gray-200 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-bold hover:border-luvin-pink hover:text-luvin-pink hover:shadow-md transition-all flex items-center gap-2"

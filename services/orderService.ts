@@ -14,6 +14,7 @@ import { sendOrderTelegram, sendErrorTelegram } from './telegramService';
 import { cleanForFirestore } from '../utils/helpers';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { createAuditLog } from './auditService';
+import { PURCHASING_ENABLED } from '../config/purchasing';
 
 // Helper: Đếm số lượng từng part trong đơn hàng
 export const countPartsInOrder = (orderItems: Order['items']): Record<string, number> => {
@@ -121,6 +122,12 @@ const processOrderItemsImages = async (items: FrameConfig[]): Promise<FrameConfi
         return newItem; 
     }));
 };
+
+/** Tạo đơn từ phía khách. Trang admin dùng thẳng createOrder nên không bị công tắc này chặn. */
+export const createPublicOrder: typeof createOrder = async (order) =>
+    PURCHASING_ENABLED
+        ? createOrder(order)
+        : { success: false, error: { message: 'Web đang tạm ngừng nhận đơn. Bạn vui lòng nhắn shop qua Zalo nhé.' } };
 
 // 1. Hàm tạo đơn hàng mới (VỚI TRANSACTION ĐỂ ĐẢM BẢO ATOMIC VÀ IDEMPOTENCY)
 export const createOrder = async (order: Omit<Order, 'status' | 'createdAt'>) => {

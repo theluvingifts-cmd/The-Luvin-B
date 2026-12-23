@@ -5,6 +5,7 @@ import { formatCurrency, FREE_SHIPPING_THRESHOLD, PriceBreakdownItem } from '../
 import { useLanguage } from '../../src/contexts/LanguageContext';
 import { Scissors, ShieldCheck, Zap, ShoppingCart, Clock, Info } from 'lucide-react';
 import { motion } from 'motion/react';
+import { CONSULT_ZALO_URL, PURCHASING_ENABLED } from '../../config/purchasing';
 
 const DesignerCommitment: React.FC = () => {
     const { t } = useLanguage();
@@ -97,7 +98,7 @@ export const Step4Summary: React.FC<{
 
   return (
     <div className="text-left">
-        {!isEditingOrder && urgencyTimeLeft > 0 && <UrgencyFlashSale timeLeft={urgencyTimeLeft} />}
+        {PURCHASING_ENABLED && !isEditingOrder && urgencyTimeLeft > 0 && <UrgencyFlashSale timeLeft={urgencyTimeLeft} />}
         
         {isMuseumStyle && (
             <div className="mb-6 p-4 bg-indigo-50 border border-indigo-100 rounded-2xl animate-fade-in">
@@ -205,7 +206,7 @@ export const Step4Summary: React.FC<{
             </div>
         )}
 
-        <div className="bg-indigo-50 border border-indigo-100 rounded-lg p-3 mt-4 flex gap-3 items-start animate-fade-in text-left">
+        {PURCHASING_ENABLED && <div className="bg-indigo-50 border border-indigo-100 rounded-lg p-3 mt-4 flex gap-3 items-start animate-fade-in text-left">
             <span className="text-xl">📅</span>
             <div>
                 <p className="font-bold text-indigo-900 text-sm mb-1">{t('studio.early_bird_tip')}</p>
@@ -214,12 +215,12 @@ export const Step4Summary: React.FC<{
                     <p dangerouslySetInnerHTML={{ __html: t('studio.early_bird_desc') }} />
                 </div>
             </div>
-        </div>
+        </div>}
 
         <div className="mt-6 space-y-4">
             {!isEditingOrder && <DesignerCommitment />}
             
-            <div className="flex flex-col sm:flex-row gap-3">
+            {PURCHASING_ENABLED ? <div className="flex flex-col sm:flex-row gap-3">
                 {!isEditingOrder && (
                     <button 
                         onClick={onBuyNow} 
@@ -254,7 +255,16 @@ export const Step4Summary: React.FC<{
                         </>
                     )}
                 </button>
-            </div>
+            </div> : (
+                <a
+                    href={CONSULT_ZALO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-luvin-pink text-gray-800 font-bold py-4 rounded-2xl text-base hover:opacity-90 transition-all shadow-lg active:scale-95 flex items-center justify-center gap-2"
+                >
+                    {t('collection.need_advice')}
+                </a>
+            )}
         </div>
     </div>
   );
