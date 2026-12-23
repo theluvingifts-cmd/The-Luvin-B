@@ -341,7 +341,7 @@ interface BuilderPageProps {
     setConfig: React.Dispatch<React.SetStateAction<FrameConfig>>; 
     navigateTo: (p:Page) => void; 
     onAddToCart: (config: FrameConfig, openCartPanel?: boolean) => void; 
-    onUpdateCart: (config: FrameConfig) => void; 
+    onUpdateCart: (config: FrameConfig, openCartPanel?: boolean) => void;
     showToast: (message: string, type: 'success' | 'error') => void;
     legoParts: typeof LEGO_PARTS; 
     backgrounds: any[]; 
@@ -862,10 +862,11 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-        if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItemId && !isEditingText) {
-            if (e.key === 'Backspace' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
-                e.preventDefault();
-            }
+        const target = e.target;
+        if (e.defaultPrevented || e.isComposing || isEditingText ||
+            (target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'))) return;
+        if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItemId) {
+            e.preventDefault();
             handleItemDelete(selectedItemId);
         }
         if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
@@ -983,8 +984,8 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
              return;
         }
         const finalConfig = { ...config, previewImageUrl: cloudUrl };
-        if (editingCartIndex !== null && !andCheckout) {
-            onUpdateCart(finalConfig);
+        if (editingCartIndex !== null && editingCartIndex !== undefined) {
+            onUpdateCart(finalConfig, !andCheckout);
         } else {
             onAddToCart({ ...finalConfig, quantity: 1 }, !andCheckout);
         }

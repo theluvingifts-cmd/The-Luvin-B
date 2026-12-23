@@ -363,7 +363,7 @@ export const QuickSelectionPage: React.FC<QuickSelectionPageProps> = ({ legoPart
       };
     }));
 
-    setCharms(prev => Object.entries(prev).reduce((acc, [id, choice]) => {
+    setCharms(prev => Object.entries<CharmChoice>(prev).reduce((acc, [id, choice]) => {
       const fresh = currentPartsById[id];
       if (!fresh || isPartOutOfStock(fresh) || !supportsLego(fresh)) return acc;
       acc[id] = {

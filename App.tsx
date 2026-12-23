@@ -396,12 +396,12 @@ const App: React.FC = () => {
     if (openCart) setTimeout(() => setIsCartOpen(true), 800); 
   };
 
-  const handleUpdateCartItem = (updatedConfig: FrameConfig) => {
+  const handleUpdateCartItem = (updatedConfig: FrameConfig, openCart = true) => {
       if (editingCartIndex !== null) {
           setCartItems(prev => prev.map((item, i) => i === editingCartIndex ? { ...updatedConfig, quantity: item.quantity } : item)); 
           setEditingCartIndex(null);
           setConfig(INITIAL_FRAME_CONFIG); 
-          setIsCartOpen(true); 
+          setIsCartOpen(openCart);
       }
   };
 
@@ -429,7 +429,10 @@ const App: React.FC = () => {
       setIsCartOpen(true);
   };
 
-  const handleRemoveCartItem = (index: number) => setCartItems(prev => prev.filter((_, i) => i !== index));
+  const handleRemoveCartItem = (index: number) => {
+      setCartItems(prev => prev.filter((_, i) => i !== index));
+      setEditingCartIndex(prev => prev === null || prev === index ? null : prev > index ? prev - 1 : prev);
+  };
 
   const handleUpdateCartQuantity = (index: number, newQuantity: number) => {
       if (newQuantity < 1) return;

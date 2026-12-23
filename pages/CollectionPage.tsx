@@ -47,7 +47,7 @@ interface CollectionPageProps {
     productLine?: 'lego' | 'gallery',
     editingCartIndex?: number | null,
     initialConfig?: FrameConfig,
-    onUpdateCart?: (config: FrameConfig) => void,
+    onUpdateCart?: (config: FrameConfig, openCartPanel?: boolean) => void,
     onCancelEdit?: () => void,
     storeConfig?: any
 }
@@ -166,9 +166,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
             if (concept.background) {
                 next.background = safeClone(concept.background);
             }
-            if (concept.imageUrl) {
-                next.previewImageUrl = concept.imageUrl;
-            }
+            next.previewImageUrl = concept.imageUrl || selectedTemplate.imageUrl;
             next.selectedConceptId = concept.id;
             next.selectedConceptName = concept.name;
             return next;
@@ -185,8 +183,11 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 // If we're editing a cart item, use initialConfig
                 if (editingCartIndex !== null && editingCartIndex !== undefined && initialConfig && initialConfig.templateId === urlTemplateId) {
                     setCustomConfig(initialConfig);
+                    const conceptIndex = template.concepts?.findIndex(concept => concept.id === (initialConfig as FrameConfig & { selectedConceptId?: string }).selectedConceptId) ?? -1;
+                    setSelectedConceptIndex(Math.max(0, conceptIndex));
                     setOrderNote(initialConfig.customFormData?.order_note || '');
                 } else {
+                    setSelectedConceptIndex(0);
                     const fixedConfig = fixOutOfStockParts(template.config, allParts);
                     const isGallery = template.productLine === 'gallery';
                     const counts = isGallery ? getGalleryCounts(fixedConfig, template) : { photoFrameCount: 0, lightCount: 0 };
@@ -402,6 +403,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         const categorySlug = slugify(template.category || 'all');
         navigate(`/collection/${activeProductLine}/${categorySlug}/${template.id}`, { replace: true });
         setSelectedTemplate(template);
+        setSelectedConceptIndex(0);
         const fixedConfig = fixOutOfStockParts(template.config, allParts);
         const isGallery = template.productLine === 'gallery';
         const counts = isGallery ? getGalleryCounts(fixedConfig, template) : { photoFrameCount: 0, lightCount: 0 };
@@ -578,7 +580,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 lightCount: counts.lightCount,
                 assembly: customConfig.galleryOptions?.assembly || selectedTemplate?.galleryOptions?.assembly || 'diy'
             } : undefined,
-            previewImageUrl: selectedTemplate?.imageUrl,
+            previewImageUrl: customConfig.previewImageUrl || selectedTemplate?.imageUrl,
             customFormData: {
                 ...(customConfig.customFormData || {}),
                 order_note: orderNote,
@@ -587,7 +589,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         };
 
         if (editingCartIndex !== null && editingCartIndex !== undefined && onUpdateCart) {
-            onUpdateCart(finalConfig);
+            onUpdateCart(finalConfig, false);
         } else {
             onAddToCart(finalConfig, false);
         }
@@ -622,7 +624,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 lightCount: counts.lightCount,
                 assembly: customConfig.galleryOptions?.assembly || selectedTemplate?.galleryOptions?.assembly || 'diy'
             } : undefined,
-            previewImageUrl: selectedTemplate?.imageUrl,
+            previewImageUrl: customConfig.previewImageUrl || selectedTemplate?.imageUrl,
             customFormData: {
                 ...(customConfig.customFormData || {}),
                 order_note: orderNote,
@@ -2153,7 +2155,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             </button>
                         </div>
                         <button 
-                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, selectedTemplate.imageUrl)}
+                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, customConfig?.previewImageUrl || activePreviewImage)}
                             className="w-full py-3 bg-blue-50 text-blue-600 rounded-2xl text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-2"
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

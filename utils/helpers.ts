@@ -134,23 +134,27 @@ export const safeClone = <T>(obj: T): T => {
 
         if (seen.has(item)) return undefined;
         seen.add(item);
+        try {
 
-        if (Array.isArray(item)) {
-            return item.map(i => clone(i)).filter(i => i !== undefined);
-        }
+            if (Array.isArray(item)) {
+                return item.map(i => clone(i)).filter(i => i !== undefined);
+            }
 
-        if (item instanceof Date) return new Date(item.getTime());
+            if (item instanceof Date) return new Date(item.getTime());
 
-        const result: any = {};
-        for (const key in item) {
-            if (Object.prototype.hasOwnProperty.call(item, key)) {
-                const val = clone(item[key]);
-                if (val !== undefined) {
-                    result[key] = val;
+            const result: any = {};
+            for (const key in item) {
+                if (Object.prototype.hasOwnProperty.call(item, key)) {
+                    const val = clone(item[key]);
+                    if (val !== undefined) {
+                        result[key] = val;
+                    }
                 }
             }
+            return result;
+        } finally {
+            seen.delete(item);
         }
-        return result;
     };
 
     return clone(obj);
@@ -189,46 +193,50 @@ export const safeJsonStringify = (obj: any): string => {
             return '[Circular]';
         }
         seen.add(val);
+        try {
 
-        if (Array.isArray(val)) {
-            return val.map(item => cleanObject(item));
-        }
-
-        if (val instanceof Date) {
-            return val.toISOString();
-        }
-
-        if (val instanceof RegExp) {
-            return val.toString();
-        }
-
-        const prototype = Object.getPrototypeOf(val);
-        const isPlainObject = prototype === null || prototype === Object.prototype;
-
-        if (!isPlainObject) {
-            if (val.constructor && (
-                val.constructor.name === 'DocumentReference' || 
-                val.constructor.name === 'FieldValue' ||
-                val.constructor.name === 'GeoPoint'
-            )) {
-                return `[Firestore: ${val.constructor.name}]`;
+            if (Array.isArray(val)) {
+                return val.map(item => cleanObject(item));
             }
-            if (typeof val.toString === 'function' && val.toString() !== '[object Object]') {
+
+            if (val instanceof Date) {
+                return val.toISOString();
+            }
+
+            if (val instanceof RegExp) {
                 return val.toString();
             }
-            const className = val.constructor ? val.constructor.name : 'UnknownClass';
-            if (className !== 'Object' && className !== '') {
-                return `[Instance of ${className}]`;
-            }
-        }
 
-        const cleaned: any = {};
-        for (const key in val) {
-            if (Object.prototype.hasOwnProperty.call(val, key)) {
-                cleaned[key] = cleanObject(val[key]);
+            const prototype = Object.getPrototypeOf(val);
+            const isPlainObject = prototype === null || prototype === Object.prototype;
+
+            if (!isPlainObject) {
+                if (val.constructor && (
+                    val.constructor.name === 'DocumentReference' ||
+                    val.constructor.name === 'FieldValue' ||
+                    val.constructor.name === 'GeoPoint'
+                )) {
+                    return `[Firestore: ${val.constructor.name}]`;
+                }
+                if (typeof val.toString === 'function' && val.toString() !== '[object Object]') {
+                    return val.toString();
+                }
+                const className = val.constructor ? val.constructor.name : 'UnknownClass';
+                if (className !== 'Object' && className !== '') {
+                    return `[Instance of ${className}]`;
+                }
             }
+
+            const cleaned: any = {};
+            for (const key in val) {
+                if (Object.prototype.hasOwnProperty.call(val, key)) {
+                    cleaned[key] = cleanObject(val[key]);
+                }
+            }
+            return cleaned;
+        } finally {
+            seen.delete(val);
         }
-        return cleaned;
     };
 
     try {
@@ -258,36 +266,40 @@ export const cleanForFirestore = (obj: any, seen = new WeakSet()): any => {
     // Xử lý Circular References
     if (seen.has(obj)) return '[Circular]';
     seen.add(obj);
-    
-    // Nếu là Array
-    if (Array.isArray(obj)) {
-        return obj
-            .map(item => cleanForFirestore(item, seen))
-            .filter(item => item !== undefined);
-    }
+    try {
 
-    // Kiểm tra xem có phải plain object không
-    const prototype = Object.getPrototypeOf(obj);
-    const isPlainObject = prototype === null || prototype === Object.prototype;
-
-    if (!isPlainObject) {
-        // Trả về type hoặc string representation cho các class lạ
-        if (typeof obj.toString === 'function' && obj.toString() !== '[object Object]') {
-            return obj.toString();
+        // Nếu là Array
+        if (Array.isArray(obj)) {
+            return obj
+                .map(item => cleanForFirestore(item, seen))
+                .filter(item => item !== undefined);
         }
-        return undefined; // Bỏ qua các đối tượng phức tạp
-    }
 
-    const newObj: any = {};
-    for (const key in obj) {
-        if (Object.prototype.hasOwnProperty.call(obj, key)) {
-            const val = cleanForFirestore(obj[key], seen);
-            if (val !== undefined) {
-                newObj[key] = val;
+        // Kiểm tra xem có phải plain object không
+        const prototype = Object.getPrototypeOf(obj);
+        const isPlainObject = prototype === null || prototype === Object.prototype;
+
+        if (!isPlainObject) {
+            // Trả về type hoặc string representation cho các class lạ
+            if (typeof obj.toString === 'function' && obj.toString() !== '[object Object]') {
+                return obj.toString();
+            }
+            return undefined; // Bỏ qua các đối tượng phức tạp
+        }
+
+        const newObj: any = {};
+        for (const key in obj) {
+            if (Object.prototype.hasOwnProperty.call(obj, key)) {
+                const val = cleanForFirestore(obj[key], seen);
+                if (val !== undefined) {
+                    newObj[key] = val;
+                }
             }
         }
+        return newObj;
+    } finally {
+        seen.delete(obj);
     }
-    return newObj;
 };
 
 /**
@@ -361,3 +373,6 @@ export const getGalleryCounts = (
         lightCount: Number(lightCount) || 0
     };
 };
+
+/** Escape untrusted text before inserting it into an HTML text node. */
+export const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
