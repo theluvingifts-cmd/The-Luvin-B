@@ -2,7 +2,8 @@
 // services/orderService.ts
 import { db } from '../config/firebase';
 // Standard modular imports from firebase/firestore
-import { collection, setDoc, doc, getDoc, getDocFromCache, getDocs, query, orderBy, updateDoc, deleteDoc, where, getCountFromServer, runTransaction, increment as firestoreIncrement, limit } from 'firebase/firestore';
+import { collection, setDoc, doc, getDoc, getDocFromCache, getDocs, query, orderBy, updateDoc, where, getCountFromServer, runTransaction, increment as firestoreIncrement, limit } from 'firebase/firestore';
+import type { Transaction } from 'firebase/firestore';
 import type { Order, FrameConfig } from '../types';
 import { uploadFile } from './uploadService';
 import { adjustStock } from './productService';
@@ -14,6 +15,7 @@ import { sendOrderTelegram, sendErrorTelegram } from './telegramService';
 import { cleanForFirestore } from '../utils/helpers';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { createAuditLog } from './auditService';
+import { isCancelledStatus } from '../utils/orderStatus';
 import { PURCHASING_ENABLED } from '../config/purchasing';
 
 // Helper: Đếm số lượng từng part trong đơn hàng
@@ -21,13 +23,14 @@ export const countPartsInOrder = (orderItems: Order['items']): Record<string, nu
     const counts: Record<string, number> = {};
 
     const addCount = (id: string | undefined, amount: number) => {
-        if (!id) return;
+        // Sticker khách tự tải có partId là URL/base64, không phải linh kiện trong kho.
+        if (!id || id.includes('/')) return;
         counts[id] = (counts[id] || 0) + amount;
     };
 
     orderItems.forEach(item => {
         const qty = item.quantity || 1;
-        item.characters?.forEach(char => {
+        (Array.isArray(item.characters) ? item.characters : []).forEach(char => {
             addCount(char.hair?.id, qty);
             addCount(char.face?.id, qty);
             addCount(char.shirt?.id, qty);
@@ -35,7 +38,7 @@ export const countPartsInOrder = (orderItems: Order['items']): Record<string, nu
             addCount(char.hat?.id, qty);
             addCount(char.set?.id, qty);
         });
-        item.draggableItems?.forEach(di => {
+        (Array.isArray(item.draggableItems) ? item.draggableItems : []).forEach(di => {
             // Không bỏ qua charm, đếm tất cả partId có trong draggableItems
             if (di.partId) {
                 addCount(di.partId, qty);
@@ -418,48 +421,113 @@ export const incrementGlobalOrderCount = async (amount: number = 1) => {
     }
 };
 
+/** Kho cần dịch chuyển khi đổi trạng thái: 1 = trả hàng về kho, -1 = trừ kho lại, 0 = giữ nguyên. */
+const getStockMove = (current: Order, nextStatus?: string): 1 | -1 | 0 => {
+    if (!nextStatus) return 0;
+    const wasCancelled = isCancelledStatus(current.status);
+    const willBeCancelled = isCancelledStatus(nextStatus);
+    if (willBeCancelled && !wasCancelled && current.templateOrderCounted) return 1;
+    // Đơn rất cũ không có cờ thì không đụng kho
+    if (!willBeCancelled && wasCancelled && current.templateOrderCounted === false) return -1;
+    return 0;
+};
+
+/** Số lượng mẫu và linh kiện một đơn đang giữ, theo đường dẫn tài liệu kho. */
+const getHeldStock = (order: Order): Map<string, number> => {
+    const held = new Map<string, number>();
+    order.items.forEach(item => {
+        if (item.templateId) {
+            const path = `templates/${item.templateId}`;
+            held.set(path, (held.get(path) || 0) + (item.quantity || 1));
+        }
+    });
+    if (order.templateId && !held.has(`templates/${order.templateId}`)) held.set(`templates/${order.templateId}`, 1);
+    Object.entries(countPartsInOrder(order.items)).forEach(([id, qty]) => held.set(`lego_parts/${id}`, qty));
+    return held;
+};
+
+/** Đọc kho cần đổi (trước - sau), trả về hàm ghi để gọi sau khi transaction đã đọc xong. */
+const prepareStockChange = async (transaction: Transaction, before: Map<string, number>, after: Map<string, number>) => {
+    const entries = [];
+    for (const path of new Set([...before.keys(), ...after.keys()])) {
+        const returned = (before.get(path) || 0) - (after.get(path) || 0);
+        if (returned !== 0) entries.push({ returned, snap: await transaction.get(doc(db, path)) });
+    }
+
+    return () => entries.forEach(({ returned, snap }) => {
+        if (!snap.exists()) return;
+        const updates: any = {
+            orders: firestoreIncrement(-returned),
+            realOrderCount: firestoreIncrement(-returned)
+        };
+        if (typeof snap.data().stock === 'number') updates.stock = firestoreIncrement(returned);
+        transaction.update(snap.ref, updates);
+    });
+};
+
+/** Tổng số đơn chỉ để hiển thị: ghi sau, lỗi ở đây không ảnh hưởng đơn và kho. */
+const bumpTotalOrders = (delta: number) => {
+    setDoc(doc(db, "config", "stats"), { totalOrders: firestoreIncrement(delta) }, { merge: true }).catch((err) => {
+        console.warn("Lỗi cập nhật tổng số đơn:", err.message);
+    });
+};
+
 // 5. Update Order
 export const updateOrder = async (orderId: string, updates: Partial<Order>): Promise<boolean> => {
     try {
         if (updates.items && Array.isArray(updates.items)) {
             updates.items = await processOrderItemsImages(updates.items);
         }
+        // Cờ này chỉ do hàm này quản lý, không nhận từ form sửa đơn.
+        delete updates.templateOrderCounted;
 
         const orderRef = doc(db, "orders", orderId);
-        const currentDoc = await getDoc(orderRef);
 
-        if (!currentDoc.exists()) return false;
-        const currentData = currentDoc.data() as Order;
-
-        // XỬ LÝ ROLLBACK KHI HỦY ĐƠN HÀNG HOẶC KHÔI PHỤC ĐƠN HÀNG
-        if (updates.status === 'Đã hủy' && currentData.status !== 'Đã hủy' && currentData.templateOrderCounted) {
-            await rollbackOrderStats(currentData);
-            updates.templateOrderCounted = false;
-        } else if (updates.status && updates.status !== 'Đã hủy' && currentData.status === 'Đã hủy' && !currentData.templateOrderCounted) {
-            // Khôi phục thống kê nếu đơn hàng được chuyển từ Hủy sang trạng thái khác
-            await incrementOrderStats(currentData);
-            updates.templateOrderCounted = true;
+        if (!updates.status && !updates.items) {
+            if (!(await getDoc(orderRef)).exists()) return false;
+            await updateDoc(orderRef, cleanForFirestore(updates));
+            await createAuditLog('update_order', 'order', orderId, updates);
+            return true;
         }
 
-        // KIỂM TRA TRẠNG THÁI GIAO HÀNG ĐỂ GỬI MAIL CẢM ƠN
-        if (updates.status === 'Đã giao hàng') {
-            const config = await getStoreConfig();
-            if (config && !config.disableThankYouEmail) {
-                // Chỉ gửi nếu trạng thái trước đó chưa phải là đã giao và chưa gửi mail cảm ơn
-                if (currentData.status !== 'Đã giao hàng' && !currentData.thankYouEmailSent) {
-                    // Cập nhật flag đã gửi mail vào updates luôn để lưu 1 lần
-                    updates.thankYouEmailSent = true;
+        const config = updates.status === 'Đã giao hàng' ? await getStoreConfig() : null;
 
-                    // Gửi email (không async/await để không làm chậm hành động của admin, gửi ngầm)
-                    sendThankYouEmail({ ...currentData, ...updates }).catch(err => {
-                        console.error("Lỗi khi gửi email cảm ơn tự động:", err);
-                    });
-                }
-            }
+        // Trạng thái, món, cờ và kho ghi trong MỘT transaction: hoặc đổi hết, hoặc không đổi gì.
+        // Quyết định dựa trên bản đọc trong transaction nên 2 admin thao tác cùng lúc vẫn đúng.
+        const result = await runTransaction(db, async (transaction) => {
+            const snap = await transaction.get(orderRef);
+            if (!snap.exists()) return null;
+            const current = snap.data() as Order;
+            const changes: Partial<Order> = { ...updates };
+
+            const move = getStockMove(current, updates.status);
+            // Kho đổi theo món đơn ĐANG GIỮ trong database, không theo món form vừa gửi lên.
+            // Cờ false: kho đã hoàn, đơn không giữ gì.
+            const none = new Map<string, number>();
+            const next = { ...current, ...updates };
+            const before = current.templateOrderCounted === false ? none : getHeldStock(current);
+            const after = move === 1 || (move === 0 && current.templateOrderCounted === false) ? none : getHeldStock(next);
+            const writeStock = await prepareStockChange(transaction, before, after);
+            if (move) changes.templateOrderCounted = move === -1;
+
+            // Chỉ gửi mail cảm ơn nếu trước đó chưa giao và chưa gửi
+            const shouldThank = !!config && !config.disableThankYouEmail && current.status !== 'Đã giao hàng' && !current.thankYouEmailSent;
+            if (shouldThank) changes.thankYouEmailSent = true;
+
+            writeStock();
+            transaction.update(orderRef, cleanForFirestore(changes));
+            return { current, changes, move, shouldThank };
+        });
+        if (!result) return false;
+
+        if (result.move) bumpTotalOrders(-result.move);
+        if (result.shouldThank) {
+            // Gửi ngầm để không làm chậm thao tác của admin
+            sendThankYouEmail({ ...result.current, ...result.changes }).catch(err => {
+                console.error("Lỗi khi gửi email cảm ơn tự động:", err);
+            });
         }
-
-        const cleanUpdates = cleanForFirestore(updates);
-        await updateDoc(orderRef, cleanUpdates);
+        Object.assign(updates, result.changes);
         await createAuditLog('update_order', 'order', orderId, updates);
         return true;
     } catch (error) {
@@ -472,184 +540,22 @@ export const updateOrder = async (orderId: string, updates: Partial<Order>): Pro
 export const deleteOrder = async (orderId: string): Promise<boolean> => {
     try {
         const orderRef = doc(db, "orders", orderId);
-        const snap = await getDoc(orderRef);
+        const returnedStock = await runTransaction(db, async (transaction) => {
+            const snap = await transaction.get(orderRef);
+            if (!snap.exists()) return false;
+            const current = snap.data() as Order;
+            // Cờ còn true nghĩa là kho chưa được hoàn (kể cả đơn huỷ trước bản vá này)
+            const writeStock = current.templateOrderCounted ? await prepareStockChange(transaction, getHeldStock(current), new Map()) : null;
+            writeStock?.();
+            transaction.delete(orderRef);
+            return !!writeStock;
+        });
+        if (returnedStock) bumpTotalOrders(-1);
 
-        if (snap.exists()) {
-            const orderData = snap.data() as Order;
-            // Rollback statistics before deleting if not already cancelled/rolled back
-            if (orderData.templateOrderCounted && orderData.status !== 'Đã hủy') {
-                await rollbackOrderStats(orderData);
-            }
-        }
-
-        await deleteDoc(orderRef);
         await createAuditLog('delete_part', 'order', orderId); 
         return true;
     } catch (error) {
         console.error("Error deleting order:", error);
         return false;
-    }
-};
-
-// 7. Helper for Rollback Order Statistics (Khi hủy đơn)
-export const rollbackOrderStats = async (order: Order) => {
-    if (!order.templateOrderCounted) return;
-
-    try {
-        const partsUsage = countPartsInOrder(order.items);
-
-        await runTransaction(db, async (transaction) => {
-            // A. Template rollbacks
-            const templateIncrements = new Map<string, number>();
-            order.items.forEach(item => {
-                if (item.templateId) {
-                    const current = templateIncrements.get(item.templateId) || 0;
-                    templateIncrements.set(item.templateId, current + (item.quantity || 1));
-                }
-            });
-            if (order.templateId && !templateIncrements.has(order.templateId)) {
-                templateIncrements.set(order.templateId, 1);
-            }
-
-            const templateIds = Array.from(templateIncrements.keys());
-            const partIds = Object.keys(partsUsage);
-
-            // ĐỌC TOÀN BỘ DỮ LIỆU TRƯỚC (READS FIRST)
-            const templateSnaps = [];
-            for (const id of templateIds) {
-                const docRef = doc(db, "templates", id);
-                const snap = await transaction.get(docRef);
-                templateSnaps.push({ id, snap });
-            }
-
-            const partSnaps = [];
-            for (const id of partIds) {
-                const docRef = doc(db, "lego_parts", id);
-                const snap = await transaction.get(docRef);
-                partSnaps.push({ id, snap });
-            }
-
-            // GHI TOÀN BỘ DỮ LIỆU SAU (WRITES NEXT)
-            for (const { id, snap } of templateSnaps) {
-                if (snap.exists()) {
-                    const qty = templateIncrements.get(id) || 1;
-                    const updates: any = {
-                        realOrderCount: firestoreIncrement(-qty),
-                        orders: firestoreIncrement(-qty)
-                    };
-                    if (typeof snap.data().stock === 'number') {
-                        updates.stock = firestoreIncrement(qty);
-                    }
-                    transaction.update(snap.ref, updates);
-                }
-            }
-
-            for (const { id, snap } of partSnaps) {
-                if (snap.exists()) {
-                    const qty = partsUsage[id];
-                    const updates: any = {
-                        orders: firestoreIncrement(-qty),
-                        realOrderCount: firestoreIncrement(-qty)
-                    };
-                    if (typeof snap.data().stock === 'number') {
-                        updates.stock = firestoreIncrement(qty);
-                    }
-                    transaction.update(snap.ref, updates);
-                }
-            }
-        });
-
-        // BẢN GHI GIẢM TỔNG SỐ ĐƠN TÍCH LŨY TRONG CONFIG/STATS BẤT ĐỒNG BỘ
-        try {
-            const statsRef = doc(db, "config", "stats");
-            setDoc(statsRef, { totalOrders: firestoreIncrement(-1) }, { merge: true }).catch((err) => {
-                console.warn("Lưu lượng đếm thống kê bị chặn lúc rollback (expected):", err.message);
-            });
-        } catch (statsErr) {
-            console.warn("Lỗi đồng bộ thống kê đơn hàng lúc rollback:", statsErr);
-        }
-    } catch (e) {
-        console.error("Critical error rolling back order stats:", e);
-        throw e;
-    }
-};
-
-// 8. Helper for Increment Order Statistics (Khi khôi phục đơn từ Hủy)
-export const incrementOrderStats = async (order: Order) => {
-    try {
-        const partsUsage = countPartsInOrder(order.items);
-
-        await runTransaction(db, async (transaction) => {
-            const templateIncrements = new Map<string, number>();
-            order.items.forEach(item => {
-                if (item.templateId) {
-                    const current = templateIncrements.get(item.templateId) || 0;
-                    templateIncrements.set(item.templateId, current + (item.quantity || 1));
-                }
-            });
-            if (order.templateId && !templateIncrements.has(order.templateId)) {
-                templateIncrements.set(order.templateId, 1);
-            }
-
-            const templateIds = Array.from(templateIncrements.keys());
-            const partIds = Object.keys(partsUsage);
-
-            // READS FIRST
-            const templateSnaps = [];
-            for (const id of templateIds) {
-                const docRef = doc(db, "templates", id);
-                const snap = await transaction.get(docRef);
-                templateSnaps.push({ id, snap });
-            }
-
-            const partSnaps = [];
-            for (const id of partIds) {
-                const docRef = doc(db, "lego_parts", id);
-                const snap = await transaction.get(docRef);
-                partSnaps.push({ id, snap });
-            }
-
-            // WRITES NEXT
-            for (const { id, snap } of templateSnaps) {
-                if (snap.exists()) {
-                    const qty = templateIncrements.get(id) || 1;
-                    const updates: any = {
-                        realOrderCount: firestoreIncrement(qty),
-                        orders: firestoreIncrement(qty)
-                    };
-                    if (typeof snap.data().stock === 'number') {
-                        updates.stock = firestoreIncrement(-qty);
-                    }
-                    transaction.update(snap.ref, updates);
-                }
-            }
-
-            for (const { id, snap } of partSnaps) {
-                if (snap.exists()) {
-                    const qty = partsUsage[id];
-                    const updates: any = {
-                        orders: firestoreIncrement(qty),
-                        realOrderCount: firestoreIncrement(qty)
-                    };
-                    if (typeof snap.data().stock === 'number') {
-                        updates.stock = firestoreIncrement(-qty);
-                    }
-                    transaction.update(snap.ref, updates);
-                }
-            }
-        });
-
-        // TĂNG TỔNG SỐ ĐƠN TÍCH LŨY
-        try {
-            const statsRef = doc(db, "config", "stats");
-            setDoc(statsRef, { totalOrders: firestoreIncrement(1) }, { merge: true }).catch((err) => {
-                console.warn("Lỗi tăng thống kê khi khôi phục đơn:", err.message);
-            });
-        } catch (statsErr) {
-            console.warn("Lỗi đồng bộ thống kê đơn hàng khi khôi phục:", statsErr);
-        }
-    } catch (e) {
-        console.error("Critical error incrementing order stats:", e);
-        throw e;
     }
 };

@@ -157,6 +157,8 @@ export interface FrameConfig {
   draggableItems: DraggableItem[];
   productLine?: 'lego' | 'gallery';
   previewImageUrl?: string;
+  selectedConceptId?: string;
+  selectedConceptName?: string;
   quantity?: number;
   price?: number;
   templateId?: string;

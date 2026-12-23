@@ -123,8 +123,8 @@ export const safeClone = <T>(obj: T): T => {
     if (obj === null || obj === undefined) return obj;
     if (typeof obj !== 'object') return obj;
 
-    const seen = new WeakSet();
-    const clone = (item: any): any => {
+    // `ancestors` chỉ chứa các object cha đang duyệt: object dùng chung ở nhánh khác không phải vòng lặp.
+    const clone = (item: any, ancestors: any[] = []): any => {
         if (item === null || item === undefined) return item;
         if (typeof item !== 'object') return item;
         if (typeof item === 'function') return undefined;
@@ -132,11 +132,11 @@ export const safeClone = <T>(obj: T): T => {
         if (item.nodeType && typeof item.nodeName === 'string') return undefined;
         if (item.$$typeof) return undefined; // React element
 
-        if (seen.has(item)) return undefined;
-        seen.add(item);
+        if (ancestors.includes(item)) return undefined;
+        const path = [...ancestors, item];
 
         if (Array.isArray(item)) {
-            return item.map(i => clone(i)).filter(i => i !== undefined);
+            return item.map(i => clone(i, path)).filter(i => i !== undefined);
         }
 
         if (item instanceof Date) return new Date(item.getTime());
@@ -144,7 +144,7 @@ export const safeClone = <T>(obj: T): T => {
         const result: any = {};
         for (const key in item) {
             if (Object.prototype.hasOwnProperty.call(item, key)) {
-                const val = clone(item[key]);
+                const val = clone(item[key], path);
                 if (val !== undefined) {
                     result[key] = val;
                 }
@@ -161,8 +161,7 @@ export const safeClone = <T>(obj: T): T => {
  * xử lý được các cấu trúc vòng (circular structure).
  */
 export const safeJsonStringify = (obj: any): string => {
-    const seen = new WeakSet();
-    const cleanObject = (val: any): any => {
+    const cleanObject = (val: any, ancestors: any[] = []): any => {
         if (val === null || val === undefined) return val;
         
         if (typeof val !== 'object') {
@@ -185,13 +184,14 @@ export const safeJsonStringify = (obj: any): string => {
             return `[FirestoreRef: ${val.path}]`;
         }
 
-        if (seen.has(val)) {
+        // Chỉ là vòng lặp khi object nằm trong chính chuỗi cha của nó (không phải object dùng chung).
+        if (ancestors.includes(val)) {
             return '[Circular]';
         }
-        seen.add(val);
+        const path = [...ancestors, val];
 
         if (Array.isArray(val)) {
-            return val.map(item => cleanObject(item));
+            return val.map(item => cleanObject(item, path));
         }
 
         if (val instanceof Date) {
@@ -225,7 +225,7 @@ export const safeJsonStringify = (obj: any): string => {
         const cleaned: any = {};
         for (const key in val) {
             if (Object.prototype.hasOwnProperty.call(val, key)) {
-                cleaned[key] = cleanObject(val[key]);
+                cleaned[key] = cleanObject(val[key], path);
             }
         }
         return cleaned;
@@ -241,7 +241,7 @@ export const safeJsonStringify = (obj: any): string => {
 /**
  * Removes undefined values and handles complex/circular objects.
  */
-export const cleanForFirestore = (obj: any, seen = new WeakSet()): any => {
+export const cleanForFirestore = (obj: any, ancestors: any[] = []): any => {
     if (obj === null || obj === undefined) return obj;
     if (typeof obj !== 'object') return obj;
     
@@ -256,13 +256,13 @@ export const cleanForFirestore = (obj: any, seen = new WeakSet()): any => {
     }
 
     // Xử lý Circular References
-    if (seen.has(obj)) return '[Circular]';
-    seen.add(obj);
+    if (ancestors.includes(obj)) return '[Circular]';
+    const path = [...ancestors, obj];
     
     // Nếu là Array
     if (Array.isArray(obj)) {
         return obj
-            .map(item => cleanForFirestore(item, seen))
+            .map(item => cleanForFirestore(item, path))
             .filter(item => item !== undefined);
     }
 
@@ -281,7 +281,7 @@ export const cleanForFirestore = (obj: any, seen = new WeakSet()): any => {
     const newObj: any = {};
     for (const key in obj) {
         if (Object.prototype.hasOwnProperty.call(obj, key)) {
-            const val = cleanForFirestore(obj[key], seen);
+            const val = cleanForFirestore(obj[key], path);
             if (val !== undefined) {
                 newObj[key] = val;
             }

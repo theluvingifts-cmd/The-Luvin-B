@@ -3,12 +3,12 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Order, LegoPart, FrameOption, LegoCharacterConfig, DraggableItem, FrameConfig, FormField, PresetBackground, CollectionTemplate } from '../../types';
 import { db } from '../../config/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
-import { updateOrder, deleteOrder, countPartsInOrder, createOrder } from '../../services/orderService';
+import { updateOrder, deleteOrder, createOrder, getOrderById } from '../../services/orderService';
 import { sendThankYouEmail } from '../../services/emailService';
 import { uploadFile } from '../../services/uploadService';
-import { adjustStock } from '../../services/productService';
 import { StoreConfig } from '../../services/configService';
 import { calculatePrice, formatCurrency, isPartOutOfStock } from '../../utils/pricing';
+import { canAutoCancel } from '../../utils/autoCancel';
 import { DateInput } from '../ui/DateInput';
 import { StatusDropdown } from './shared/StatusDropdown';
 import { FRAME_OPTIONS, LEGO_PARTS, INITIAL_FRAME_CONFIG } from '../../constants';
@@ -16,6 +16,7 @@ import { ZoomIcon } from '../ZoomIcon';
 import FramePreview from '../FramePreview';
 import { CharacterPreview } from '../shared/CharacterPreview';
 import { safeJsonStringify } from '../../utils/helpers';
+import { escapeHtml, escapeHtmlDeep } from '../../utils/html';
 
 const STATUS_CONFIG = [
     { label: 'Chờ thanh toán', color: 'bg-yellow-100 text-yellow-800', icon: '🕒' },
@@ -257,12 +258,7 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
             if (hasCheckedAutoCancel || role !== 'admin' || orders.length === 0) return;
             
             const now = Date.now();
-            const CANCELLATION_TIMEOUT_MS = 2 * 24 * 60 * 60 * 1000; // 48 hours
-            
-            const expiredOrders = orders.filter(o => 
-                o.status === 'Chờ thanh toán' && 
-                (o.createdAt && (now - o.createdAt >= CANCELLATION_TIMEOUT_MS))
-            );
+            const expiredOrders = orders.filter(o => canAutoCancel(o, now));
 
             if (expiredOrders.length > 0) {
                 console.log(`[AutoCancel] Found ${expiredOrders.length} expired orders.`);
@@ -271,6 +267,9 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
                 let successCount = 0;
                 for (const order of expiredOrders) {
                     try {
+                        // Đọc lại bản mới nhất: khách có thể vừa gửi bill
+                        const latest = await getOrderById(order.id);
+                        if (!latest || !canAutoCancel(latest, now)) continue;
                         const success = await updateOrder(order.id, { 
                             status: 'Huỷ đơn',
                             internalNotes: (order.internalNotes || '') + '\n[Hệ thống] Tự động huỷ do quá 48h chưa thanh toán.',
@@ -529,14 +528,16 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
         const printWindow = window.open('', '_blank');
         if (!printWindow) return;
         
-        const legoQuantity = selectedOrder.items
+        // Dữ liệu đơn do khách nhập: escape trước khi ghép vào HTML.
+        const order = escapeHtmlDeep(selectedOrder);
+        const legoQuantity = order.items
             .filter(item => (item.productLine || 'lego') === 'lego')
             .reduce((sum, item) => sum + (item.quantity || 1), 0);
         const html = `
             <!DOCTYPE html>
             <html>
             <head>
-                <title>Phiếu Giao Hàng - ${selectedOrder.id}</title>
+                <title>Phiếu Giao Hàng - ${order.id}</title>
                 <style>
                     body { font-family: sans-serif; padding: 20px; color: #000; font-size: 14px; line-height: 1.4; }
                     .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
@@ -555,15 +556,15 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
             <body>
                 <div class="header"><h1 class="title">THE LUVIN - PHIẾU GIAO HÀNG</h1><p class="subtitle">Hotline: 0968 432 043 - 0345 126 019 - Facebook: The Luvin</p></div>
                 <div class="info-grid">
-                    <div class="box"><span class="box-title">Người nhận</span><p><strong>${selectedOrder.customer.name}</strong></p><p>${selectedOrder.customer.phone}</p><p>${selectedOrder.customer.address}</p><p style="margin-top: 5px; font-style: italic;">Ghi chú: ${selectedOrder.delivery.notes || 'Không'}</p></div>
-                    <div class="box"><span class="box-title">Thông tin đơn hàng</span><p>Mã đơn: <strong>${selectedOrder.id}</strong></p><p>Ngày đặt: ${new Date(selectedOrder.createdAt).toLocaleDateString('vi-VN')}</p><p>Thanh toán: ${selectedOrder.payment.method === 'deposit' ? 'Chuyển khoản cọc' : 'Chuyển khoản toàn bộ'}</p><p>Thu hộ (COD): <strong>${formatCurrency(selectedOrder.totalPrice - (selectedOrder.amountPaid || 0), 'admin')}</strong></p>${selectedOrder.discountAmount ? `<p>Giảm giá: -${formatCurrency(selectedOrder.discountAmount, 'admin')}</p>` : ''}${selectedOrder.trackingCode ? `<p>Mã vận đơn: <strong>${selectedOrder.trackingCode}</strong></p>` : ''}</div>
+                    <div class="box"><span class="box-title">Người nhận</span><p><strong>${order.customer.name}</strong></p><p>${order.customer.phone}</p><p>${order.customer.address}</p><p style="margin-top: 5px; font-style: italic;">Ghi chú: ${order.delivery.notes || 'Không'}</p></div>
+                    <div class="box"><span class="box-title">Thông tin đơn hàng</span><p>Mã đơn: <strong>${order.id}</strong></p><p>Ngày đặt: ${new Date(order.createdAt).toLocaleDateString('vi-VN')}</p><p>Thanh toán: ${order.payment.method === 'deposit' ? 'Chuyển khoản cọc' : 'Chuyển khoản toàn bộ'}</p><p>Thu hộ (COD): <strong>${formatCurrency(order.totalPrice - (order.amountPaid || 0), 'admin')}</strong></p>${order.discountAmount ? `<p>Giảm giá: -${formatCurrency(order.discountAmount, 'admin')}</p>` : ''}${order.trackingCode ? `<p>Mã vận đơn: <strong>${order.trackingCode}</strong></p>` : ''}</div>
                 </div>
                 <table class="item-table">
                     <thead><tr><th>STT</th><th>Tên sản phẩm</th><th>Chi tiết</th><th>SL</th></tr></thead>
                     <tbody>
-                        ${selectedOrder.items.map((item, idx) => {
+                        ${order.items.map((item, idx) => {
                             const frame = frames.find(f => f.id === item.frameId) || FRAME_OPTIONS.find(f => f.id === item.frameId);
-                            const frameName = frame ? frame.name : item.frameId;
+                            const frameName = frame ? escapeHtml(frame.name) : item.frameId;
                             const isGallery = item.productLine === 'gallery' || item.isMuseumStyle || item.frameId === 'gallery-1520' || (typeof item.frameId === 'string' && item.frameId.toLowerCase().includes('gallery')) || (frame && frame.isMuseumStyle);
                             const assemblyInfo = (isGallery && item.galleryOptions?.assembly === 'pre-assembled') ? ' [HOÀN THIỆN]' : (isGallery && item.galleryOptions?.assembly ? ' [TỰ LẮP]' : '');
                             let galleryParts = [];
@@ -571,11 +572,11 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
                             if (isGallery && item.galleryOptions?.lightCount) galleryParts.push(`${item.galleryOptions.lightCount} đèn`);
                             
                             const galleryInfo = (isGallery && item.galleryOptions && (galleryParts.length > 0 || assemblyInfo)) ? ` <span style="background: #fdf2f8; color: #db2777; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px;">${galleryParts.join(', ')}${assemblyInfo}</span>` : '';
-                             return `<tr><td style="text-align: center">${idx + 1}</td><td><strong>${isGallery ? 'Khung Gallery' : 'Khung LEGO'} ${frameName}</strong>${galleryInfo}</td><td style="font-size: 12px;">${(Array.isArray(item.characters) ? item.characters : []).map((char, cIdx) => `<div>NV${cIdx + 1}: ${char.hair?.name || '-'}, ${char.face?.name || '-'}, ${char.shirt?.name || '-'}, ${char.pants?.name || '-'}</div>`).join('')}${(Array.isArray(item.draggableItems) ? item.draggableItems : []).length > 0 ? `<div style="margin-top: 4px; color: #555;">+ ${(Array.isArray(item.draggableItems) ? item.draggableItems : []).length} phụ kiện/thú cưng</div>` : ''}</td><td style="text-align: center">1</td></tr>`;
+                             return `<tr><td style="text-align: center">${idx + 1}</td><td><strong>${isGallery ? 'Khung Gallery' : 'Khung LEGO'} ${frameName}</strong>${galleryInfo}</td><td style="font-size: 12px;">${(Array.isArray(item.characters) ? item.characters : []).map((char, cIdx) => `<div>NV${cIdx + 1}: ${char.hair?.name || '-'}, ${char.face?.name || '-'}, ${char.shirt?.name || '-'}, ${char.pants?.name || '-'}</div>`).join('')}${(Array.isArray(item.draggableItems) ? item.draggableItems : []).length > 0 ? `<div style="margin-top: 4px; color: #555;">+ ${(Array.isArray(item.draggableItems) ? item.draggableItems : []).length} phụ kiện/thú cưng</div>` : ''}</td><td style="text-align: center">${item.quantity || 1}</td></tr>`;
                         }).join('')}
-                        ${selectedOrder.addGiftBox ? `<tr><td style="text-align: center">${selectedOrder.items.length + 1}</td><td>Hộp quà cao cấp</td><td>Thiệp + Rơm + Nơ</td><td style="text-align: center">${selectedOrder.items.reduce((sum, item) => sum + (item.quantity || 1), 0)}</td></tr>` : ''}
-                        ${selectedOrder.addLight && legoQuantity > 0 ? `<tr><td style="text-align: center">${selectedOrder.items.length + (selectedOrder.addGiftBox ? 2 : 1)}</td><td>Đèn Spotlight</td><td>Đèn Led chiếu sáng</td><td style="text-align: center">${legoQuantity}</td></tr>` : ''}
-                        ${selectedOrder.addPolaroid ? `<tr><td style="text-align: center">${selectedOrder.items.length + (selectedOrder.addGiftBox ? 2 : 1) + (selectedOrder.addLight ? 1 : 0)}</td><td>In ảnh Polaroid</td><td>Định dạng dọc - ${selectedOrder.addPolaroid} ảnh</td><td style="text-align: center">1</td></tr>` : ''}
+                        ${order.addGiftBox ? `<tr><td style="text-align: center">${order.items.length + 1}</td><td>Hộp quà cao cấp</td><td>Thiệp + Rơm + Nơ</td><td style="text-align: center">${order.items.reduce((sum, item) => sum + (item.quantity || 1), 0)}</td></tr>` : ''}
+                        ${order.addLight && legoQuantity > 0 ? `<tr><td style="text-align: center">${order.items.length + (order.addGiftBox ? 2 : 1)}</td><td>Đèn Spotlight</td><td>Đèn Led chiếu sáng</td><td style="text-align: center">${legoQuantity}</td></tr>` : ''}
+                        ${order.addPolaroid ? `<tr><td style="text-align: center">${order.items.length + (order.addGiftBox ? 2 : 1) + (order.addLight ? 1 : 0)}</td><td>In ảnh Polaroid</td><td>Định dạng dọc - ${order.addPolaroid} ảnh</td><td style="text-align: center">1</td></tr>` : ''}
                     </tbody>
                 </table>
                 <div class="footer"><p>Cảm ơn quý khách đã tin tưởng The Luvin!</p><p>Vui lòng quay video khi mở hàng để được hỗ trợ đổi trả tốt nhất.</p></div>
@@ -633,27 +634,13 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
     const saveOrderChanges = async () => {
         if (!editForm || !selectedOrder) return;
         setIsLoading(true);
-        const oldParts = countPartsInOrder(selectedOrder.items);
-        const newParts = countPartsInOrder(editForm.items);
-        const stockAdjustments: Record<string, number> = {};
-        Object.keys(oldParts).forEach(partId => {
-            const oldQty = oldParts[partId] || 0;
-            const newQty = newParts[partId] || 0;
-            const diff = oldQty - newQty;
-            if (diff !== 0) stockAdjustments[partId] = diff;
-        });
-        Object.keys(newParts).forEach(partId => {
-            if (!oldParts[partId]) stockAdjustments[partId] = -(newParts[partId]);
-        });
-        if (Object.keys(stockAdjustments).length > 0) {
-            await adjustStock(stockAdjustments);
-            onRefreshProducts();
-        }
         const finalTotalPrice = editForm.totalPrice; 
         const finalAmountPaid = amountPaidInput;
         const finalAmountToPay = Math.max(0, finalTotalPrice - finalAmountPaid);
         const finalOrder = { ...editForm, amountPaid: finalAmountPaid, amountToPay: finalAmountToPay };
+        // updateOrder tự tính chênh lệch kho giữa món cũ và món mới
         await handleUpdate(selectedOrder.id, finalOrder, false);
+        onRefreshProducts();
         setIsEditingOrder(false);
         setEditForm(null);
         setEditingItemId(null);

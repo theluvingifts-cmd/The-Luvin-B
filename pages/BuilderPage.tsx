@@ -18,6 +18,7 @@ import { getRecentOrders, incrementGlobalOrderCount } from '../services/orderSer
 import { incrementTemplatePurchaseCount } from '../services/templateService';
 import { trackFunnelStep } from '../services/analyticsService'; 
 import { dataURLToBlob, preloadImage, safeJsonStringify } from '../utils/helpers';
+import { isTypingTarget } from '../utils/keyboard';
 import { PURCHASING_ENABLED } from '../config/purchasing';
 import { saveSharedDesign, getSharedDesign, saveCTVDesign } from '../services/shareService';
 
@@ -342,7 +343,7 @@ interface BuilderPageProps {
     setConfig: React.Dispatch<React.SetStateAction<FrameConfig>>; 
     navigateTo: (p:Page) => void; 
     onAddToCart: (config: FrameConfig, openCartPanel?: boolean) => void; 
-    onUpdateCart: (config: FrameConfig) => void; 
+    onUpdateCart: (config: FrameConfig, openCart?: boolean) => void; 
     showToast: (message: string, type: 'success' | 'error') => void;
     legoParts: typeof LEGO_PARTS; 
     backgrounds: any[]; 
@@ -863,10 +864,9 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+        if (isTypingTarget(e.target)) return;
         if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItemId && !isEditingText) {
-            if (e.key === 'Backspace' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
-                e.preventDefault();
-            }
+            if (e.key === 'Backspace') e.preventDefault();
             handleItemDelete(selectedItemId);
         }
         if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
@@ -985,8 +985,8 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
              return;
         }
         const finalConfig = { ...config, previewImageUrl: cloudUrl };
-        if (editingCartIndex !== null && !andCheckout) {
-            onUpdateCart(finalConfig);
+        if (editingCartIndex !== null) {
+            onUpdateCart(finalConfig, !andCheckout);
         } else {
             onAddToCart({ ...finalConfig, quantity: 1 }, !andCheckout);
         }

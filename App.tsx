@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import type { Page, FrameConfig, LegoPart, Order, PresetBackground, CollectionTemplate, FeedbackItem, FrameOption, CustomFont } from './types';
 import { 
@@ -8,8 +8,8 @@ import {
     FEEDBACK_ITEMS, 
     FRAME_OPTIONS,
 } from './constants';
-import { createPublicOrder, updateOrder, countPartsInOrder } from './services/orderService'; 
-import { getAllParts, adjustStock } from './services/productService'; 
+import { createPublicOrder, updateOrder } from './services/orderService'; 
+import { getAllParts } from './services/productService'; 
 import { getAllBackgrounds } from './services/backgroundService'; 
 import { getStoreConfig, DEFAULT_THEME, StoreConfig } from './services/configService'; 
 import { getAllTemplates, updateTemplate, processDailyAutoOrderIncrement } from './services/templateService'; 
@@ -18,6 +18,7 @@ import { getAllFrames } from './services/frameService';
 import { sendOrderEmail } from './services/emailService'; 
 import { sendOrderTelegram } from './services/telegramService'; 
 import { slugify } from './utils/helpers';
+import { archiveDamagedDraft, isDamagedDesign, usableItems } from './utils/damagedDesign';
 import { db } from './config/firebase';
 import { doc, onSnapshot, collection, query, orderBy } from 'firebase/firestore';
 
@@ -40,6 +41,7 @@ import { BusinessPage } from './pages/BusinessPage';
 import { CharacterCatalogPage } from './pages/CharacterCatalogPage';
 import CollaboratorPage from './pages/CollaboratorPage';
 import { categorizeParts, safeJsonStringify } from './utils/helpers';
+import { editingIndexAfterRemove, isEditingPath } from './utils/cartEditing';
 
 declare var confetti: any;
 
@@ -135,27 +137,37 @@ const App: React.FC = () => {
     return validPages.includes(path as Page) ? (path as Page) : 'home';
   }, [location]);
   
+  const keepStoredDraft = useRef(false);
   const [config, setConfig] = useState<FrameConfig>(() => {
     try {
         const saved = localStorage.getItem(CACHE_KEY_DESIGN);
-        return saved ? JSON.parse(saved) : INITIAL_FRAME_CONFIG;
+        const draft = saved ? JSON.parse(saved) : INITIAL_FRAME_CONFIG;
+        if (!isDamagedDesign(draft)) return draft;
+        // Studio không mở được bản nháp hỏng: cất bản gốc sang khoá khác rồi bắt đầu bản mới
+        keepStoredDraft.current = !archiveDamagedDraft(localStorage, CACHE_KEY_DESIGN);
+        return INITIAL_FRAME_CONFIG;
     } catch (e) {
         return INITIAL_FRAME_CONFIG;
     }
   });
 
   useEffect(() => {
+    if (keepStoredDraft.current) return; // chưa cất được bản hỏng thì không ghi đè
     localStorage.setItem(CACHE_KEY_DESIGN, safeJsonStringify(config));
   }, [config]);
 
   const [cartItems, setCartItems] = useState<FrameConfig[]>(() => {
       try {
           const savedCart = localStorage.getItem('shopping_cart');
-          return savedCart ? JSON.parse(savedCart) : [];
+          const parsed = savedCart ? JSON.parse(savedCart) : [];
+          return Array.isArray(parsed) ? parsed : [];
       } catch (error) {
           return [];
       }
   });
+
+  // Món hỏng vẫn được giữ trong cartItems; chỉ món còn nguyên mới được tính tiền và đặt hàng
+  const orderableItems = useMemo(() => usableItems(cartItems), [cartItems]);
 
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [lastOrderAction, setLastOrderAction] = useState<'create' | 'update'>('create');
@@ -400,12 +412,12 @@ const App: React.FC = () => {
     if (openCart) setTimeout(() => setIsCartOpen(true), 800); 
   };
 
-  const handleUpdateCartItem = (updatedConfig: FrameConfig) => {
+  const handleUpdateCartItem = (updatedConfig: FrameConfig, openCart = true) => {
       if (editingCartIndex !== null) {
           setCartItems(prev => prev.map((item, i) => i === editingCartIndex ? { ...updatedConfig, quantity: item.quantity } : item)); 
           setEditingCartIndex(null);
           setConfig(INITIAL_FRAME_CONFIG); 
-          setIsCartOpen(true); 
+          if (openCart) setIsCartOpen(true); 
       }
   };
 
@@ -427,13 +439,32 @@ const App: React.FC = () => {
       navigate('/builder/4');
   };
 
+  const handleReselectItem = (index: number) => {
+      const template = templates.find(t => t.id === cartItems[index]?.templateId);
+      setIsCartOpen(false);
+      navigate(template
+          ? `/collection/${template.productLine || 'lego'}/${slugify(template.category || 'all')}/${template.id}`
+          : '/collection/lego');
+  };
+
   const handleCancelEdit = () => {
       setEditingCartIndex(null);
       setConfig(INITIAL_FRAME_CONFIG);
       setIsCartOpen(true);
   };
 
-  const handleRemoveCartItem = (index: number) => setCartItems(prev => prev.filter((_, i) => i !== index));
+  const handleRemoveCartItem = (index: number) => {
+      setCartItems(prev => prev.filter((_, i) => i !== index));
+      setEditingCartIndex(prev => editingIndexAfterRemove(prev, index));
+  };
+
+  // Rời màn hình sửa món thì thôi chế độ sửa, để lần thêm giỏ sau không ghi đè món cũ.
+  // Chỉ chạy khi đổi đường dẫn: lúc bấm Sửa, editingCartIndex được đặt trước khi trang chuyển.
+  useEffect(() => {
+      if (editingCartIndex !== null && !isEditingPath(location.pathname, cartItems[editingCartIndex]?.templateId)) {
+          setEditingCartIndex(null);
+      }
+  }, [location.pathname]);
 
   const handleUpdateCartQuantity = (index: number, newQuantity: number) => {
       if (newQuantity < 1) return;
@@ -442,6 +473,10 @@ const App: React.FC = () => {
 
   const handleEditOrder = (order: Order) => {
       if (!PURCHASING_ENABLED) return;
+      if (order.items.some(isDamagedDesign)) {
+          alert('Đơn này có thiết kế bị lỗi dữ liệu nên chưa sửa trực tiếp được. Bạn vui lòng nhắn shop để được hỗ trợ nhé.');
+          return;
+      }
       setCartItems(order.items);
       setEditingOrder(order);
       navigateTo('cart');
@@ -451,17 +486,6 @@ const App: React.FC = () => {
     if (!PURCHASING_ENABLED) throw new Error('Web đang tạm ngừng nhận đơn.');
     if (editingOrder) {
         setLastOrderAction('update');
-        const oldParts = countPartsInOrder(editingOrder.items);
-        const newParts = countPartsInOrder(orderData.items);
-        const stockAdjustments: Record<string, number> = {};
-        const allKeys = new Set([...Object.keys(oldParts), ...Object.keys(newParts)]);
-        allKeys.forEach(partId => {
-            const oldQty = oldParts[partId] || 0;
-            const newQty = newParts[partId] || 0;
-            const diff = oldQty - newQty; 
-            if (diff !== 0) stockAdjustments[partId] = diff;
-        });
-        if (Object.keys(stockAdjustments).length > 0) await adjustStock(stockAdjustments);
         const success = await updateOrder(editingOrder.id, {
             ...orderData,
             status: orderData.totalPrice !== editingOrder.totalPrice ? 'Chờ thanh toán' : editingOrder.status
@@ -493,7 +517,7 @@ const App: React.FC = () => {
             const updated = [newEntry, ...saved.filter((o: any) => o.id !== res.data.id)].slice(0, 5);
             localStorage.setItem('my_orders', safeJsonStringify(updated));
         } catch (e) {}
-        setCartItems([]); 
+        setCartItems(prev => prev.filter(isDamagedDesign));
         navigateTo('order-confirmation');
         sendOrderEmail(res.data);
         sendOrderTelegram(res.data, storeConfig); 
@@ -541,8 +565,8 @@ const App: React.FC = () => {
                 <Route path="/collection/:productLine/:category/:templateId" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
                 <Route path="/lego-collection" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} productLine="lego" editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
                 <Route path="/gallery-collection" element={<CollectionPage navigateTo={navigateTo} onCustomize={handleCustomizeTemplate} onAddToCart={handleAddToCart} templates={templates} onZoomImage={setZoomedImageUrl} allParts={allParts} frames={frames} isLoadingParts={isLoadingParts} productLine="gallery" editingCartIndex={editingCartIndex} initialConfig={config} onUpdateCart={handleUpdateCartItem} onCancelEdit={handleCancelEdit} storeConfig={storeConfig} />} />
-                <Route path="/cart" element={!PURCHASING_ENABLED ? <PurchasePausedPage navigateTo={navigateTo} /> : <CartPage cartItems={cartItems} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} isEditingOrder={!!editingOrder} templates={templates} frames={frames} />} />
-                <Route path="/checkout" element={!PURCHASING_ENABLED ? <PurchasePausedPage navigateTo={navigateTo} /> : <CheckoutPage cartItems={cartItems} allParts={allParts} onPlaceOrder={handlePlaceOrder} onZoomImage={setZoomedImageUrl} initialOrder={editingOrder} templates={templates} frames={frames} />} />
+                <Route path="/cart" element={!PURCHASING_ENABLED ? <PurchasePausedPage navigateTo={navigateTo} /> : <CartPage cartItems={cartItems} onReselectItem={handleReselectItem} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} isEditingOrder={!!editingOrder} templates={templates} frames={frames} />} />
+                <Route path="/checkout" element={!PURCHASING_ENABLED ? <PurchasePausedPage navigateTo={navigateTo} /> : <CheckoutPage cartItems={orderableItems} allParts={allParts} onPlaceOrder={handlePlaceOrder} onZoomImage={setZoomedImageUrl} initialOrder={editingOrder} templates={templates} frames={frames} />} />
                 <Route path="/order-confirmation" element={<OrderConfirmationPage order={currentOrder} navigateTo={navigateTo} onZoomImage={setZoomedImageUrl} actionType={lastOrderAction} />} />
                 <Route path="/order-lookup" element={<OrderLookupPage onZoomImage={setZoomedImageUrl} onEditOrder={handleEditOrder} />} />
                 <Route path="/admin/*" element={<AdminPage showToast={showToast} />} />
@@ -556,7 +580,7 @@ const App: React.FC = () => {
             </Routes>
         </main>
         {currentPage !== 'admin' && <Footer navigateTo={navigateTo} config={storeConfig} />}
-        {PURCHASING_ENABLED && <CartPanel isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cartItems={cartItems} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} templates={templates} frames={frames} />}
+        {PURCHASING_ENABLED && <CartPanel isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cartItems={cartItems} onReselectItem={handleReselectItem} onRemoveItem={handleRemoveCartItem} onEditItem={handleEditCartItem} allParts={allParts} navigateTo={navigateTo} onUpdateQuantity={handleUpdateCartQuantity} onZoomImage={setZoomedImageUrl} templates={templates} frames={frames} />}
         {zoomedImageUrl && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setZoomedImageUrl(null)}>
                 <button className="absolute top-4 right-4 text-white hover:text-gray-300 p-2"><svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"></path></svg></button>

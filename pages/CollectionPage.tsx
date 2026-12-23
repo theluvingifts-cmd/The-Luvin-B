@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { COLLECTION_TEMPLATES } from '../constants';
 import { calculatePrice, formatCurrency, CHARACTER_BASE_PRICE, getEffectivePrice, isPartOutOfStock, getPartImageUrl } from '../utils/pricing';
 import { slugify, getGalleryCounts, safeClone } from '../utils/helpers';
+import { findConceptIndex, getOrderPreviewImage } from '../utils/concept';
 import { CONSULT_ZALO_URL, PURCHASING_ENABLED } from '../config/purchasing';
 import { SmartImage } from '../components/shared/SmartImage';
 import { useLanguage } from '../src/contexts/LanguageContext';
@@ -187,8 +188,10 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 // If we're editing a cart item, use initialConfig
                 if (editingCartIndex !== null && editingCartIndex !== undefined && initialConfig && initialConfig.templateId === urlTemplateId) {
                     setCustomConfig(initialConfig);
+                    setSelectedConceptIndex(Math.max(0, findConceptIndex(template, initialConfig)));
                     setOrderNote(initialConfig.customFormData?.order_note || '');
                 } else {
+                    setSelectedConceptIndex(0);
                     const fixedConfig = fixOutOfStockParts(template.config, allParts);
                     const isGallery = template.productLine === 'gallery';
                     const counts = isGallery ? getGalleryCounts(fixedConfig, template) : { photoFrameCount: 0, lightCount: 0 };
@@ -415,6 +418,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         const categorySlug = slugify(template.category || 'all');
         navigate(`/collection/${activeProductLine}/${categorySlug}/${template.id}`, { replace: true });
         setSelectedTemplate(template);
+        setSelectedConceptIndex(0);
         const fixedConfig = fixOutOfStockParts(template.config, allParts);
         const isGallery = template.productLine === 'gallery';
         const counts = isGallery ? getGalleryCounts(fixedConfig, template) : { photoFrameCount: 0, lightCount: 0 };
@@ -591,7 +595,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 lightCount: counts.lightCount,
                 assembly: customConfig.galleryOptions?.assembly || selectedTemplate?.galleryOptions?.assembly || 'diy'
             } : undefined,
-            previewImageUrl: selectedTemplate?.imageUrl,
+            previewImageUrl: getOrderPreviewImage(selectedTemplate, customConfig),
             customFormData: {
                 ...(customConfig.customFormData || {}),
                 order_note: orderNote,
@@ -635,7 +639,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 lightCount: counts.lightCount,
                 assembly: customConfig.galleryOptions?.assembly || selectedTemplate?.galleryOptions?.assembly || 'diy'
             } : undefined,
-            previewImageUrl: selectedTemplate?.imageUrl,
+            previewImageUrl: getOrderPreviewImage(selectedTemplate, customConfig),
             customFormData: {
                 ...(customConfig.customFormData || {}),
                 order_note: orderNote,
@@ -2175,7 +2179,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             </button>
                         )}
                         <button 
-                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, selectedTemplate.imageUrl)}
+                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, activePreviewImage)}
                             className={`w-full transition-all flex items-center justify-center gap-2 rounded-2xl ${PURCHASING_ENABLED
                                 ? 'py-3 bg-blue-50 text-blue-600 text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100'
                                 : 'px-2 py-3.5 bg-blue-600 text-white text-xs sm:text-sm font-bold border-2 border-blue-600 shadow-lg shadow-blue-600/20 hover:bg-blue-700 hover:border-blue-700 active:scale-[0.98]'}`}
