@@ -1,7 +1,10 @@
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useCallback, useState, useMemo, useEffect, useRef } from 'react';
+import { Shuffle } from 'lucide-react';
 import type { FrameConfig, LegoPart, LegoCharacterConfig, DraggableItem, OutfitColor } from '../../types';
-import { LEGO_PARTS, defaultShirtColors, defaultPantsColors } from '../../constants';
+import { LEGO_PARTS } from '../../constants';
+import { getPartColors } from '../../utils/partColors';
+import { ColorSwatches } from './ColorSwatches';
 import { getEffectivePrice, formatCurrency, CHARACTER_BASE_PRICE, isPartOutOfStock, getPartImageUrl } from '../../utils/pricing';
 import { getDisplayOrderCount } from '../../utils/orderUtils';
 import { SmartImage } from '../shared/SmartImage';
@@ -15,21 +18,38 @@ const isNeckAccessory = (part?: LegoPart) => {
     return keywords.some(k => cat.includes(k) || name.includes(k));
 };
 
+// Số món hiện trước khi bấm "Xem tất cả"
+const PREVIEW_COUNT = 12;
+
+const COLOR_FIELD = {
+    shirt: 'selectedShirtColor',
+    pants: 'selectedPantsColor',
+    hair: 'selectedHairColor',
+    set: 'selectedSetColor',
+} as const;
+
+/** Hàm giữ nguyên danh tính giữa các lần vẽ, để 100 ô phụ kiện không vẽ lại khi khách kéo đồ trên khung. */
+const useStableHandler = <T,>(handler: (value: T) => void) => {
+    const latest = useRef(handler);
+    latest.current = handler;
+    return useCallback((value: T) => latest.current(value), []);
+};
+
 const PartButton = React.memo<{
     part: LegoPart;
     isSelected: boolean;
-    onClick: () => void;
+    onSelect: (part: LegoPart) => void;
     priceToDisplay: number; 
     originalPrice?: number;
     isHot?: boolean;
     priority?: boolean;
     disableTransition?: boolean;
-}>(({ part, isSelected, onClick, priceToDisplay, originalPrice, isHot, priority, disableTransition }) => {
+}>(({ part, isSelected, onSelect, priceToDisplay, originalPrice, isHot, priority, disableTransition }) => {
     const [isClicked, setIsClicked] = useState(false);
 
     const handleClick = () => {
         setIsClicked(true);
-        onClick();
+        onSelect(part);
         setTimeout(() => setIsClicked(false), 300);
     };
     
@@ -38,13 +58,7 @@ const PartButton = React.memo<{
     const isOutOfStock = isPartOutOfStock(part);
     const displayImageUrl = getPartImageUrl(part);
     
-    const hasMultipleColors = useMemo(() => {
-        if (part.colors && part.colors.length > 1) return true;
-        const nameLower = part.name.toLowerCase();
-        if (part.type === 'shirt' && (nameLower.includes('trơn') || nameLower.includes('plain') || nameLower.includes('basic') || part.id === 'shirt1')) return true;
-        if (part.type === 'pants' && (nameLower.includes('trơn') || nameLower.includes('plain') || nameLower.includes('basic') || part.id === 'pants1')) return true;
-        return false;
-    }, [part]);
+    const hasMultipleColors = getPartColors(part).length > 1;
 
     return (
         <button
@@ -54,23 +68,20 @@ const PartButton = React.memo<{
                 isSelected
                     ? 'border-luvin-pink bg-pink-50 shadow-sm'
                     : 'border-gray-200 bg-white hover:border-gray-300'
-            } ${isClicked ? 'ring-2 ring-luvin-pink ring-opacity-50 scale-95' : 'hover:scale-[1.02]'} ${isOutOfStock ? 'opacity-50 grayscale cursor-not-allowed' : ''}`}
+            } ${isClicked ? 'ring-2 ring-luvin-pink ring-opacity-50' : ''} ${isOutOfStock ? 'opacity-50 grayscale cursor-not-allowed' : ''}`}
         >
-            {isClicked && (
-                <div className="absolute inset-0 bg-luvin-pink opacity-20 z-10 animate-ping rounded-lg"></div>
-            )}
             {isHot && (
                 <div className="absolute top-0 right-0 z-20 bg-red-500 text-white text-[10px] px-1 rounded-bl shadow-sm flex items-center justify-center w-5 h-5" title="Hot Trend">
                     🔥
                 </div>
             )}
             {isSale && (
-                <div className="absolute top-0 left-0 z-20 bg-yellow-400 text-yellow-900 text-[9px] px-1 rounded-br shadow-sm font-bold">
+                <div className="absolute top-0 left-0 z-20 bg-yellow-400 text-yellow-900 text-[10px] px-1 rounded-br shadow-sm font-bold">
                     SALE
                 </div>
             )}
             {isBulk && !isSale && (
-                <div className="absolute top-0 left-0 z-20 bg-green-500 text-white text-[8px] px-1 rounded-br shadow-sm font-bold" title="Mua nhiều giảm giá">
+                <div className="absolute top-0 left-0 z-20 bg-green-500 text-white text-[10px] px-1 rounded-br shadow-sm font-bold" title="Mua nhiều giảm giá">
                     COMBO
                 </div>
             )}
@@ -92,22 +103,22 @@ const PartButton = React.memo<{
                     </div>
                 )}
             </div>
-            <div className="flex flex-col justify-center items-center flex-shrink-0 h-10 leading-tight">
+            <div className="flex flex-col justify-center items-center flex-shrink-0 min-h-10 leading-tight">
                 <span className="text-[12px] sm:text-[13px] font-semibold text-gray-800 line-clamp-1">
                     {part.name}
-                    {isOutOfStock && <span className="ml-1 text-[8px] text-red-500 font-bold">(Hết)</span>}
+                    {isOutOfStock && <span className="ml-1 text-[11px] text-red-600 font-bold">(Hết)</span>}
                 </span>
                 {isSale ? (
                     <div className="flex flex-col">
-                        <span className="text-[9px] font-normal text-gray-400 line-through">
+                        <span className="text-[11px] font-normal text-gray-500 line-through">
                             {formatCurrency(originalPrice!)}
                         </span>
-                        <span className={`text-[12px] sm:text-[13px] font-bold ${isSelected ? 'text-red-600' : 'text-red-500'} ${isOutOfStock ? 'text-gray-400' : ''}`}>
+                        <span className={`text-[12px] sm:text-[13px] font-bold text-red-600 ${isOutOfStock ? 'text-gray-400' : ''}`}>
                             {formatCurrency(priceToDisplay)}
                         </span>
                     </div>
                 ) : (
-                    <span className={`text-[12px] sm:text-[13px] font-bold ${isSelected ? 'text-red-600' : 'text-luvin-pink'} ${isOutOfStock ? 'text-gray-400' : ''}`}>
+                    <span className={`text-[12px] sm:text-[13px] font-bold text-gray-900 ${isOutOfStock ? 'text-gray-400' : ''}`}>
                         {formatCurrency(priceToDisplay)}
                     </span>
                 )}
@@ -263,6 +274,7 @@ export const Step3Characters: React.FC<{
             linkedCharId: activeCharacter?.id 
         };
         setConfig(prev => ({...prev, draggableItems: [...(Array.isArray(prev.draggableItems) ? prev.draggableItems : []), newItem]}));
+        setSelectedItemId(`item-${newItem.id}`);
     };
 
     const handlePartSelect = (part: LegoPart | undefined) => {
@@ -289,17 +301,7 @@ export const Step3Characters: React.FC<{
                         }
                     }
 
-                    let partColors = part.colors;
-                    if (!partColors || partColors.length === 0) {
-                        const nameLower = part.name.toLowerCase();
-                        if (part.type === 'shirt' && (nameLower.includes('trơn') || nameLower.includes('plain') || nameLower.includes('basic') || part.id === 'shirt1')) {
-                            partColors = defaultShirtColors;
-                        }
-                        if (part.type === 'pants' && (nameLower.includes('trơn') || nameLower.includes('plain') || nameLower.includes('basic') || part.id === 'pants1')) {
-                            partColors = defaultPantsColors;
-                        }
-                    }
-
+                    const partColors = getPartColors(part);
                     const inStockColor = partColors?.find(c => c.stock === undefined || c.stock === null || c.stock !== 0) || partColors?.[0];
 
                     if (part.type === 'shirt') newChar.selectedShirtColor = inStockColor;
@@ -352,31 +354,13 @@ export const Step3Characters: React.FC<{
       }
     };
     
-    useEffect(() => {
-        if (activeCharId) {
-            const viewportWidth = window.innerWidth;
-            if (viewportWidth < 1024) { // Only scroll on mobile/tablet where preview is at top
-                const el = document.getElementById('part-selector-area');
-                if (el) {
-                    const offset = 80; // Header offset
-                    const elementPosition = el.getBoundingClientRect().top;
-                    const offsetPosition = elementPosition + window.pageYOffset - offset;
-                    window.scrollTo({
-                        top: offsetPosition,
-                        behavior: 'smooth'
-                    });
-                }
-            }
-        }
-    }, [activeCharId]);
-
     const handleRandomizeOutfit = () => {
         if (!activeCharId) return;
         
         const availableShirt = getAvailableParts(legoParts.shirt);
         const availablePants = getAvailableParts(legoParts.pants);
 
-        const getRandomItem = (list: LegoPart[]) => list.length > 0 ? list[Math.floor(Math.random() * list.length)] : undefined;
+        const getRandomItem = (all: LegoPart[]) => { const list = all.filter(p => !isPartOutOfStock(p)); return list.length > 0 ? list[Math.floor(Math.random() * list.length)] : undefined; };
         
         const getRandomColor = (colors: OutfitColor[] | undefined) => {
             if (!colors) return undefined;
@@ -395,18 +379,10 @@ export const Step3Characters: React.FC<{
                     
                     newChar.shirt = randomShirt || c.shirt;
                     newChar.pants = randomPants || c.pants;
+                    newChar.set = undefined;
 
-                    let shirtColors = newChar.shirt?.colors;
-                    if (!shirtColors || shirtColors.length === 0) {
-                         const nameLower = newChar.shirt?.name.toLowerCase() || '';
-                         if (nameLower.includes('trơn') || nameLower.includes('basic')) shirtColors = defaultShirtColors;
-                    }
-                    
-                    let pantsColors = newChar.pants?.colors;
-                    if (!pantsColors || pantsColors.length === 0) {
-                         const nameLower = newChar.pants?.name.toLowerCase() || '';
-                         if (nameLower.includes('trơn') || nameLower.includes('basic')) pantsColors = defaultPantsColors;
-                    }
+                    const shirtColors = getPartColors(newChar.shirt);
+                    const pantsColors = getPartColors(newChar.pants);
 
                     newChar.selectedShirtColor = getRandomColor(shirtColors) || shirtColors?.[0];
                     newChar.selectedPantsColor = getRandomColor(pantsColors) || pantsColors?.[0];
@@ -488,9 +464,24 @@ export const Step3Characters: React.FC<{
     }, [legoParts.pet, hotPartIds, accessorySortMode, accessorySearch, config.frameId, config.productLine]);
 
     const [showPrintExample, setShowPrintExample] = useState<string | null>(null);
+    const [showAllParts, setShowAllParts] = useState(false);
+    const [showAllAccessories, setShowAllAccessories] = useState(false);
+    const [showAllPets, setShowAllPets] = useState(false);
+
+    const onSelectPart = useStableHandler(handlePartSelect);
+    const onAddItem = useStableHandler(addDraggableItem);
+
+    const colorField = activePartType in COLOR_FIELD ? COLOR_FIELD[activePartType as keyof typeof COLOR_FIELD] : null;
+    const activePartColors = colorField ? getPartColors(activeCharacter?.[activePartType as keyof typeof COLOR_FIELD]) : [];
+
+    const renderShowAll = (total: number, isOpen: boolean, open: () => void) => !isOpen && total > PREVIEW_COUNT && (
+        <button type="button" onClick={open} className="mt-3 w-full py-2.5 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">
+            {t('studio.view_all')} ({total})
+        </button>
+    );
 
     return (
-        <div className="space-y-4 text-left">
+        <div className="space-y-3 text-left">
             {/* Modal for Print Examples */}
             {showPrintExample && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={() => setShowPrintExample(null)}>
@@ -525,135 +516,58 @@ export const Step3Characters: React.FC<{
                 </div>
             )}
 
-            <div className="p-4 border border-gray-200 rounded-lg">
+            <div className="p-4 bg-white border border-gray-200 rounded-2xl">
                 <div className="flex justify-between items-center mb-3">
-                    <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm">{t('studio.character_management')}</h4>
+                    <h4 className="font-bold text-gray-900 text-base">{t('studio.characters')}</h4>
                     {activeCharacter && (
                         <button 
                             onClick={handleRandomizeOutfit}
-                            className="text-xs bg-purple-100 text-purple-700 hover:bg-purple-200 px-3 py-1.5 rounded-full font-bold flex items-center gap-1 transition-colors active:scale-95"
+                            className="text-xs text-gray-700 hover:bg-gray-100 px-2 py-1.5 rounded-lg font-semibold flex items-center gap-1.5"
                             title={t('studio.randomize_outfit')}
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
+                            <Shuffle className="w-4 h-4" />
                             {t('studio.random')}
                         </button>
                     )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                    {config.characters.map((char, index) => (
-                        <div key={char.id} className="relative">
-                            <button onClick={() => setActiveCharId(char.id)} className={`px-4 py-2 text-sm rounded-lg font-medium transition-all ${activeCharId === char.id ? 'bg-pink-100 text-luvin-pink border border-luvin-pink shadow-sm' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'}`}>
-                                {t('studio.character_index', { index: index + 1 })}
-                            </button>
-                            <button onClick={() => handleRemoveChar(char.id)} className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full h-4 w-4 flex items-center justify-center text-xs font-bold shadow-sm hover:scale-110 transition-transform">
-                                &times;
-                            </button>
-                        </div>
-                    ))}
-                    <button onClick={handleAddChar} className="bg-green-500 text-white text-sm px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-green-600 transition-colors active:scale-95">{t('studio.add_char')} ({formatCurrency(CHARACTER_BASE_PRICE)})</button>
-                </div>
-                {activeCharacter && (
-                  <div className="mt-4 pt-4 border-t space-y-3">
-                    <div className="flex justify-between items-center">
-                        <label className="text-[10px] font-black text-gray-900 uppercase tracking-widest flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-                            {t('studio.custom_print') || 'In theo yêu cầu'}
-                        </label>
-                        <div className="text-[9px] font-bold text-gray-400 flex items-center gap-1">
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                            7-10 {t('common.days') || 'ngày'}
-                        </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-3 gap-2">
-                        {[
-                            { id: 'none', label: t('studio.none') || 'Không chọn', price: 0 },
-                            { id: 'standard', label: t('studio.standard_print') || 'In thường', price: storeConfig?.customPrintStandardPrice ?? 100000 },
-                            { id: 'premium', label: t('studio.premium_print') || 'In cao cấp', price: storeConfig?.customPrintPremiumPrice ?? 300000 }
-                        ].filter(opt => opt.id !== 'standard' || !storeConfig?.standardPrintOutOfStock).map(opt => (
-                            <div key={opt.id} className="relative group">
-                                <button
-                                    onClick={() => {
-                                        setConfig(prev => ({
-                                            ...prev,
-                                            characters: prev.characters.map(c => 
-                                                c.id === activeCharacter.id ? { ...c, customPrintOption: opt.id as any, customPrintPrice: opt.price } : c
-                                            )
-                                        }));
-                                    }}
-                                    className={`w-full flex flex-col items-center justify-center py-3 px-1 rounded-xl border-2 transition-all min-h-[70px] ${
-                                        (activeCharacter.customPrintOption || 'none') === opt.id 
-                                            ? 'border-luvin-pink bg-pink-50 shadow-sm' 
-                                            : 'border-gray-100 bg-gray-50/50 hover:border-gray-200'
-                                    }`}
-                                >
-                                    <span className={`text-[9px] font-black uppercase tracking-tighter mb-1 text-center leading-tight ${(activeCharacter.customPrintOption || 'none') === opt.id ? 'text-luvin-pink' : 'text-gray-500'}`}>{opt.label}</span>
-                                    <span className={`text-[10px] font-bold ${(activeCharacter.customPrintOption || 'none') === opt.id ? 'text-luvin-pink' : 'text-gray-400'}`}>{opt.price === 0 ? '0 ₫' : formatCurrency(opt.price)}</span>
+                    {config.characters.map((char, index) => {
+                        const isActive = activeCharId === char.id;
+                        return (
+                            <div key={char.id} className={`flex items-center rounded-lg border text-sm font-semibold ${isActive ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-300 text-gray-800'}`}>
+                                <button onClick={() => { setActiveCharId(char.id); setSelectedItemId(`character-${char.id}`); }} aria-pressed={isActive} className="pl-4 pr-3 py-2.5">
+                                    {t('studio.character_index', { index: index + 1 })}
                                 </button>
-                                
-                                {opt.id !== 'none' && (
-                                    <button 
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowPrintExample(opt.id);
-                                        }}
-                                        className="absolute -top-2 -right-1 bg-pink-50 text-luvin-pink border border-pink-200/80 hover:bg-luvin-pink hover:text-white rounded-full px-2 py-0.5 text-[9px] font-semibold transition-all z-10 flex items-center gap-1 shadow-2xs"
-                                        title="Bấm để xem ảnh mẫu in thực tế"
-                                    >
-                                        <span className="w-3 h-3 bg-pink-100 text-luvin-pink rounded-full inline-flex items-center justify-center text-[8px] font-bold leading-none">i</span>
-                                        <span>Mẫu in</span>
-                                    </button>
+                                {isActive && (
+                                    <button onClick={() => handleRemoveChar(char.id)} aria-label={t('studio.remove_char')} title={t('studio.remove_char')} className="pr-3 pl-1 py-2.5 text-gray-300 hover:text-white">&times;</button>
                                 )}
                             </div>
-                        ))}
-                    </div>
-                    
-                    <div className="bg-gray-50/80 p-2.5 rounded-xl border border-gray-100/80 text-[10px] text-gray-500 leading-relaxed font-medium space-y-1.5">
-                        <p>{t('studio.custom_print_tip')}</p>
-                        <div className="flex items-center gap-1.5 pt-0.5 text-gray-600 flex-wrap">
-                            <span className="font-semibold text-gray-400">Xem mẫu:</span>
-                            {(!storeConfig?.standardPrintOutOfStock) && (
-                                <button 
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        setShowPrintExample('standard');
-                                    }}
-                                    className="px-2 py-0.5 bg-white border border-gray-200 hover:border-pink-300 hover:text-luvin-pink rounded-md text-[10px] font-medium text-gray-700 transition-colors inline-flex items-center gap-1"
-                                >
-                                    In Thường ⓘ
-                                </button>
-                            )}
-                            <button 
-                                type="button"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setShowPrintExample('premium');
-                                }}
-                                className="px-2 py-0.5 bg-white border border-gray-200 hover:border-pink-300 hover:text-luvin-pink rounded-md text-[10px] font-medium text-gray-700 transition-colors inline-flex items-center gap-1"
-                            >
-                                In Cao Cấp ⓘ
-                            </button>
-                        </div>
-                    </div>
-                  </div>
-                )}
-            </div>
-
+                        );
+                    })}
+                    <button onClick={handleAddChar} className="border border-dashed border-gray-400 text-gray-800 text-sm px-4 py-2.5 rounded-lg font-semibold hover:bg-gray-50">{t('studio.add_char')} ({formatCurrency(CHARACTER_BASE_PRICE)})</button>
+                </div>
             {activeCharacter && (
-                <div id="part-selector-area" className="p-4 border border-gray-200 rounded-lg relative scroll-mt-20">
-                    <div className="flex flex-col mb-4 border-b border-gray-200 pb-4">
-                        <div className="flex flex-nowrap gap-2 overflow-x-auto no-scrollbar items-center w-full px-1 py-1 mb-2">
+                <div className="mt-4 pt-3 border-t border-gray-200">
+                    <div className="mb-3">
+                        <div className="flex flex-nowrap gap-1 overflow-x-auto no-scrollbar items-center w-full py-1">
                             {partTypes.map(pt => (
-                                <button key={pt.key} onClick={() => setActivePartType(pt.key)} className={`flex-shrink-0 px-3 py-1.5 text-xs rounded-full font-medium transition-colors whitespace-nowrap ${activePartType === pt.key ? 'bg-luvin-pink text-white shadow-sm' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'}`}>
+                                <button key={pt.key} onClick={() => { setActivePartType(pt.key); setShowAllParts(false); }} className={`flex-shrink-0 px-3.5 py-2 text-xs rounded-full font-semibold transition-colors whitespace-nowrap ${activePartType === pt.key ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-100'}`}>
                                     {pt.label}
                                 </button>
                             ))}
                         </div>
                     </div>
-                     <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+                    {colorField && activePartColors.length > 1 && (
+                        <div className="mb-3">
+                            <span className="block text-xs text-gray-600 mb-1">{t('studio.color')}{activeCharacter[colorField]?.name ? `: ${activeCharacter[colorField]?.name}` : ''}</span>
+                            <ColorSwatches
+                                colors={activePartColors}
+                                selected={activeCharacter[colorField]}
+                                onSelect={color => setConfig(prev => ({ ...prev, characters: prev.characters.map(c => c.id === activeCharacter.id ? { ...c, [colorField]: color } : c) }))}
+                            />
+                        </div>
+                    )}
+                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                          {activePartType === 'hat' && (
                              <button 
                                 onClick={() => handlePartDeselect('hat')} 
@@ -665,7 +579,7 @@ export const Step3Characters: React.FC<{
                          )}
                         {isLoadingParts ? (
                             Array.from({ length: 8 }).map((_, i) => <PartSkeleton key={i} />)
-                        ) : currentPartList.length > 0 ? currentPartList.map((part, index) => {
+                        ) : currentPartList.length > 0 ? (showAllParts ? currentPartList : currentPartList.slice(0, PREVIEW_COUNT)).map((part, index) => {
                             const isSelected = activePartType === 'hat' ? false : activeCharacter[activePartType]?.id === part.id;
                             let effectiveBasePrice = getEffectivePrice(part);
                             let originalBasePrice = part.price;
@@ -685,7 +599,7 @@ export const Step3Characters: React.FC<{
                                     key={part.id} 
                                     part={part}
                                     isSelected={isSelected}
-                                    onClick={() => handlePartSelect(part)}
+                                    onSelect={onSelectPart}
                                     priceToDisplay={priceToDisplay}
                                     originalPrice={originalPriceToDisplay}
                                     priority={index < 8} 
@@ -698,12 +612,59 @@ export const Step3Characters: React.FC<{
                             </div>
                         )}
                     </div>
+                    {renderShowAll(currentPartList.length, showAllParts, () => setShowAllParts(true))}
                 </div>
             )}
-            
-            <div className="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
-                <div className="flex flex-col gap-4 mb-4">
-                    <h4 className="font-bold text-gray-800 uppercase tracking-tight text-base sm:text-lg">{t('studio.add_accessories_charms')}</h4>
+            </div>
+
+            {activeCharacter && (
+                  <div className="p-4 bg-white border border-gray-200 rounded-2xl space-y-3">
+                    <div className="flex justify-between items-center">
+                        <h4 className="font-bold text-gray-900 text-base">{t('studio.custom_print')}</h4>
+                        <span className="text-xs text-gray-600">7-10 {t('common.days')}</span>
+                    </div>
+                    
+                    <div className="grid grid-cols-3 gap-2">
+                        {[
+                            { id: 'none', label: t('studio.none') || 'Không chọn', price: 0 },
+                            { id: 'standard', label: t('studio.standard_print') || 'In thường', price: storeConfig?.customPrintStandardPrice ?? 100000 },
+                            { id: 'premium', label: t('studio.premium_print') || 'In cao cấp', price: storeConfig?.customPrintPremiumPrice ?? 300000 }
+                        ].filter(opt => opt.id !== 'standard' || !storeConfig?.standardPrintOutOfStock).map(opt => (
+                            <div key={opt.id} className="relative group">
+                                <button
+                                    onClick={() => {
+                                        setConfig(prev => ({
+                                            ...prev,
+                                            characters: prev.characters.map(c => 
+                                                c.id === activeCharacter.id ? { ...c, customPrintOption: opt.id as any, customPrintPrice: opt.price } : c
+                                            )
+                                        }));
+                                    }}
+                                    className={`w-full flex flex-col items-center justify-center py-3 px-1 rounded-xl border-2 transition-all ${
+                                        (activeCharacter.customPrintOption || 'none') === opt.id 
+                                            ? 'border-luvin-pink bg-pink-50' 
+                                            : 'border-gray-200 hover:border-gray-400'
+                                    }`}
+                                >
+                                    <span className={`text-xs font-semibold mb-1 text-center leading-tight text-gray-900`}>{opt.label}</span>
+                                    <span className={`text-xs text-gray-600`}>{opt.price === 0 ? '0 ₫' : formatCurrency(opt.price)}</span>
+                                </button>
+                                
+                            </div>
+                        ))}
+                    </div>
+                    
+                    <p className="text-xs text-gray-600 leading-relaxed">{t('studio.custom_print_tip')}</p>
+                    <div className="flex items-center gap-4 text-xs font-semibold text-gray-800">
+                        {!storeConfig?.standardPrintOutOfStock && <button type="button" onClick={() => setShowPrintExample('standard')} className="underline underline-offset-4 py-1">{t('studio.see_sample')} {t('studio.standard_print').toLowerCase()}</button>}
+                        <button type="button" onClick={() => setShowPrintExample('premium')} className="underline underline-offset-4 py-1">{t('studio.see_sample')} {t('studio.premium_print').toLowerCase()}</button>
+                    </div>
+                  </div>
+            )}
+
+            <div className="p-4 bg-white border border-gray-200 rounded-2xl">
+                <div className="flex flex-col gap-3 mb-3">
+                    <h4 className="font-bold text-gray-900 text-base">{t('studio.add_accessories_charms')}</h4>
                     
                     {/* Search bar for accessories */}
                     <div className="relative group">
@@ -712,7 +673,7 @@ export const Step3Characters: React.FC<{
                             placeholder={t('studio.search_charms_placeholder')} 
                             value={accessorySearch}
                             onChange={(e) => setAccessorySearch(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-luvin-pink focus:border-transparent transition-all"
+                            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-base outline-none focus:border-gray-900 transition-all"
                         />
                         <svg className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 group-focus-within:text-luvin-pink transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -727,27 +688,27 @@ export const Step3Characters: React.FC<{
                         )}
                     </div>
 
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div className="flex flex-col gap-3">
                         <div className="flex gap-2 overflow-x-auto no-scrollbar w-full py-1">
                             {uniqueAccessoryCategories.map(cat => (
                                 <button
                                     key={cat}
                                     onClick={() => setAccessoryCategory(cat)}
-                                    className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                                    className={`flex-shrink-0 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ${
                                         accessoryCategory === cat 
-                                            ? 'bg-[#1a202c] text-white border-[#1a202c] shadow-md' 
-                                            : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'
+                                            ? 'bg-gray-900 text-white' 
+                                            : 'text-gray-700 hover:bg-gray-100'
                                     }`}
                                 >
                                     {cat}
                                 </button>
                             ))}
                         </div>
-                        <div className="flex-shrink-0 w-full sm:w-auto">
+                        <div className="w-full">
                             <select 
                                 value={accessorySortMode} 
                                 onChange={(e: any) => setAccessorySortMode(e.target.value)}
-                                className="w-full sm:w-auto p-2 border border-gray-200 rounded-xl text-xs font-bold bg-white focus:ring-1 focus:ring-gray-900 outline-none appearance-none pr-8 relative"
+                                className="w-full p-2.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white focus:ring-1 focus:ring-gray-900 outline-none appearance-none pr-8 relative"
                                 style={{backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.5rem center', backgroundSize: '1.2em' }}
                             >
                                 <option value="default">{t('studio.sort_default')}</option>
@@ -757,15 +718,15 @@ export const Step3Characters: React.FC<{
                         </div>
                     </div>
                 </div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {isLoadingParts ? (
                         Array.from({ length: 8 }).map((_, i) => <PartSkeleton key={i} />)
-                    ) : filteredAccessories.length > 0 ? filteredAccessories.map((part, index) => (
+                    ) : filteredAccessories.length > 0 ? (showAllAccessories || accessorySearch.trim() ? filteredAccessories : filteredAccessories.slice(0, PREVIEW_COUNT)).map((part, index) => (
                         <PartButton 
                             key={part.id} 
                             part={part} 
                             isSelected={false} 
-                            onClick={() => addDraggableItem(part)} 
+                            onSelect={onAddItem} 
                             priceToDisplay={getEffectivePrice(part) + (part.colors?.[0]?.price || 0)} 
                             originalPrice={part.price + (part.colors?.[0]?.price || 0)}
                             isHot={hotPartIds.includes(part.id)}
@@ -773,21 +734,22 @@ export const Step3Characters: React.FC<{
                         />
                     )) : (
                         <div className="col-span-4 text-center py-10 border-2 border-dashed border-gray-100 rounded-xl">
-                            <p className="text-xs text-gray-400 italic">{t('studio.no_accessories_found')}</p>
+                            <p className="text-sm text-gray-600">{t('studio.no_accessories_found')}</p>
                         </div>
                     )}
                 </div>
+                {renderShowAll(filteredAccessories.length, showAllAccessories || !!accessorySearch.trim(), () => setShowAllAccessories(true))}
 
                 {availablePets.length > 0 && accessoryCategory === t('studio.all') && (
-                    <div className="mt-8 border-t border-gray-100 pt-6">
-                        <h4 className="font-bold text-gray-800 uppercase tracking-tight text-sm mb-4">{t('studio.add_pets')}</h4>
-                        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2">
-                            {availablePets.map((part, index) => (
+                    <div className="mt-4 border-t border-gray-200 pt-4">
+                        <h4 className="font-bold text-gray-900 text-base mb-3">{t('studio.add_pets')}</h4>
+                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                            {(showAllPets || accessorySearch.trim() ? availablePets : availablePets.slice(0, PREVIEW_COUNT)).map((part, index) => (
                                 <PartButton 
                                     key={part.id} 
                                     part={part} 
                                     isSelected={false} 
-                                    onClick={() => addDraggableItem(part)} 
+                                    onSelect={onAddItem} 
                                     priceToDisplay={getEffectivePrice(part) + (part.colors?.[0]?.price || 0)} 
                                     originalPrice={part.price + (part.colors?.[0]?.price || 0)}
                                     isHot={hotPartIds.includes(part.id)}
@@ -795,6 +757,7 @@ export const Step3Characters: React.FC<{
                                 />
                             ))}
                         </div>
+                        {renderShowAll(availablePets.length, showAllPets || !!accessorySearch.trim(), () => setShowAllPets(true))}
                     </div>
                 )}
             </div>

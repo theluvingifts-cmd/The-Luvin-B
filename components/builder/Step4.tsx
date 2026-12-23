@@ -5,22 +5,19 @@ import { formatCurrency, FREE_SHIPPING_THRESHOLD, PriceBreakdownItem } from '../
 import { useLanguage } from '../../src/contexts/LanguageContext';
 import { Scissors, ShieldCheck, Zap, ShoppingCart, Clock, Info } from 'lucide-react';
 import { motion } from 'motion/react';
-import { CONSULT_ZALO_URL, PURCHASING_ENABLED } from '../../config/purchasing';
+import { PURCHASING_ENABLED } from '../../config/purchasing';
 
 const DesignerCommitment: React.FC = () => {
     const { t } = useLanguage();
     return (
-    <div className="mt-8 mb-6 animate-fade-in text-left">
-        <div className="bg-white border-2 border-green-500 rounded-[2rem] p-5 shadow-[0_10px_30px_rgba(34,197,94,0.12)] overflow-hidden relative group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-green-500/5 rounded-full -mr-12 -mt-12 transition-transform group-hover:scale-150 duration-700 pointer-events-none"></div>
+    <div className="text-left">
+        <div className="bg-white border border-gray-200 rounded-2xl p-4 overflow-hidden relative">
             <div className="relative z-10">
                 <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center shadow-sm border border-green-100 flex-shrink-0">
-                        <span className="text-xl animate-pulse">🛡️</span>
-                    </div>
+                    <ShieldCheck className="w-5 h-5 text-green-700 flex-shrink-0" />
                     <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="font-heading text-lg font-black text-green-700 uppercase tracking-tight">{t('studio.absolute_peace_of_mind')}</h4>
-                        <span className="bg-red-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm animate-pulse">
+                        <h4 className="font-heading text-base font-bold text-gray-900">{t('studio.absolute_peace_of_mind')}</h4>
+                        <span className="bg-green-100 text-green-800 text-[11px] font-bold px-2 py-0.5 rounded-full">
                             {t('studio.free_100')}
                         </span>
                     </div>
@@ -137,13 +134,13 @@ export const Step4Summary: React.FC<{
             </div>
         )}
 
-        <div className="p-4 border border-gray-200 rounded-lg bg-white shadow-sm">
+        <div className="p-4 border border-gray-200 rounded-2xl bg-white">
             <h4 className="font-bold text-gray-800 mb-3 border-b border-gray-100 pb-2 flex justify-between items-center">
                 <span>{t('studio.invoice_details')}</span>
                 <span className="text-xs font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{t('studio.character_count', { count: charCount })}</span>
             </h4>
             
-            <div className="space-y-2 text-sm text-gray-700 max-h-60 overflow-y-auto custom-scrollbar pr-1 text-left">
+            <div className="space-y-2 text-sm text-gray-700 text-left">
                 {priceBreakdown.map((item, index) => {
                     const isOOS = item.details?.includes('Hết hàng');
                     return (
@@ -152,7 +149,7 @@ export const Step4Summary: React.FC<{
                                 <span className={item.isBase ? 'font-semibold text-gray-800' : 'text-gray-600'}>
                                     {item.label}
                                 </span>
-                                {item.details && <span className={`text-[10px] italic ${isOOS ? 'text-red-500 font-bold' : 'text-gray-400'}`}>{item.details}</span>}
+                                {item.details && <span className={`text-xs ${isOOS ? 'text-red-500 font-bold' : 'text-gray-500'}`}>{item.details}</span>}
                             </div>
                             <div className="text-right">
                                 {item.originalValue !== undefined && item.originalValue > item.value && (
@@ -172,7 +169,7 @@ export const Step4Summary: React.FC<{
             <div className="border-t border-gray-200 my-3 pt-2">
                 <div className="flex justify-between text-base font-bold text-gray-800 items-center">
                     <span>{t('studio.subtotal')}</span>
-                    <span className="text-xl text-luvin-pink">{formatCurrency(totalPrice)}</span>
+                    <span className="text-xl">{formatCurrency(totalPrice)}</span>
                 </div>
             </div>
             
@@ -217,7 +214,7 @@ export const Step4Summary: React.FC<{
             </div>
         </div>}
 
-        <div className="mt-6 space-y-4">
+        <div className="mt-3 space-y-4">
             {!isEditingOrder && <DesignerCommitment />}
             
             {PURCHASING_ENABLED ? <div className="flex flex-col sm:flex-row gap-3">
@@ -255,16 +252,7 @@ export const Step4Summary: React.FC<{
                         </>
                     )}
                 </button>
-            </div> : (
-                <a
-                    href={CONSULT_ZALO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-luvin-pink text-gray-800 font-bold py-4 rounded-2xl text-base hover:opacity-90 transition-all shadow-lg active:scale-95 flex items-center justify-center gap-2"
-                >
-                    {t('collection.need_advice')}
-                </a>
-            )}
+            </div> : null}
         </div>
     </div>
   );

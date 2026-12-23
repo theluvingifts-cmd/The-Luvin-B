@@ -8,18 +8,19 @@ import {
     LEGO_PARTS, 
     INITIAL_FRAME_CONFIG,
 } from '../constants';
-import { Scissors } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AlignCenter, AlignLeft, AlignRight, AlignHorizontalJustifyCenter, AlignVerticalJustifyCenter, Crosshair, FlipHorizontal, ImagePlus, Redo2, RotateCcw, Save, Share2, Trash2, Type, Undo2 } from 'lucide-react';
 import FramePreview from '../components/FramePreview';
 import { uploadFile } from '../services/uploadService';
-import { calculatePrice, formatCurrency, FREE_SHIPPING_THRESHOLD } from '../utils/pricing';
+import { calculatePrice, formatCurrency } from '../utils/pricing';
 import { ZoomIcon } from '../components/ZoomIcon';
 import { getRecentOrders, incrementGlobalOrderCount } from '../services/orderService';
 import { incrementTemplatePurchaseCount } from '../services/templateService';
 import { trackFunnelStep } from '../services/analyticsService'; 
 import { dataURLToBlob, preloadImage, safeJsonStringify } from '../utils/helpers';
 import { isTypingTarget } from '../utils/keyboard';
-import { PURCHASING_ENABLED } from '../config/purchasing';
+import { CONSULT_ZALO_URL, PURCHASING_ENABLED } from '../config/purchasing';
+import { moveHistory, pushHistory, startHistory } from '../utils/history';
+import { buildStudioMessage } from '../utils/studioMessage';
 import { saveSharedDesign, getSharedDesign, saveCTVDesign } from '../services/shareService';
 
 // Sub-components
@@ -27,6 +28,7 @@ import { Step1Frame } from '../components/builder/Step1';
 import { Step2BackgroundAndDecorations } from '../components/builder/Step2';
 import { Step3Characters } from '../components/builder/Step3';
 import { Step4Summary } from '../components/builder/Step4';
+import { ColorSwatches } from '../components/builder/ColorSwatches';
 import { useLanguage } from '../src/contexts/LanguageContext';
 
 declare var html2canvas: any;
@@ -38,64 +40,45 @@ const StepIndicator: React.FC<{ currentStep: number; setStep: (step: number) => 
   const steps = [t('studio.select_frame'), t('studio.content'), t('studio.characters'), t('studio.complete')];
 
   return (
-    <div id="builder-step-indicator" className="w-full max-w-3xl mx-auto md:mx-0 my-4 sm:my-6 px-1 sm:px-2 scroll-mt-24 overflow-x-auto no-scrollbar">
-      <div className="flex justify-between md:justify-start md:gap-4 items-center relative min-w-max md:min-w-0 md:w-max py-1">
-        <div className="absolute top-1/2 left-0 w-full h-0.5 bg-gray-200 -z-10 transform -translate-y-1/2 hidden sm:block"></div>
-        
+    <nav id="builder-step-indicator" aria-label={t('studio.design')} className="grid grid-cols-4 gap-2 sm:gap-3 my-3 sm:my-5">
         {steps.map((label, index) => {
             const stepNumber = index + 1;
             const isActive = currentStep === stepNumber;
-            const isCompleted = currentStep > stepNumber;
-            
             return (
                 <button
-                    key={index}
+                    key={stepNumber}
+                    type="button"
                     onClick={() => setStep(stepNumber)}
-                    className={`
-                        relative flex items-center justify-center
-                        transition-all duration-300 ease-in-out
-                        ${isActive ? 'flex-grow sm:flex-grow-0' : 'flex-shrink-0'}
-                    `}
-                    style={{ minWidth: isActive ? 'auto' : '32px' }}
+                    aria-current={isActive ? 'step' : undefined}
+                    className="text-left group self-start"
                 >
-                    <div className={`
-                        flex items-center rounded-full border-2 transition-all duration-300 overflow-hidden bg-white
-                        ${isActive 
-                            ? 'border-luvin-pink pl-1 pr-4 py-1 gap-2 shadow-sm w-full' 
-                            : isCompleted 
-                                ? 'border-luvin-pink p-1 w-8 h-8 justify-center' 
-                                : 'border-gray-300 p-1 w-8 h-8 justify-center'
-                        }
-                        sm:w-auto sm:h-auto sm:px-4 sm:py-1.5 sm:gap-2
-                    `}>
-                        <div className={`
-                            w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 transition-colors
-                            ${isActive 
-                                ? 'bg-luvin-pink text-white' 
-                                : isCompleted 
-                                    ? 'bg-luvin-pink text-white' 
-                                    : 'bg-gray-200 text-gray-500'
-                            }
-                        `}>
-                            {isCompleted ? '✓' : stepNumber}
-                        </div>
-                        <span className={`
-                            text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-300
-                            ${isActive 
-                                ? 'text-luvin-pink opacity-100 max-w-[150px]' 
-                                : 'text-gray-500 max-w-0 opacity-0 sm:max-w-[150px] sm:opacity-100 sm:block hidden'
-                            }
-                        `}>
-                            {label}
-                        </span>
-                    </div>
+                    <span className={`block h-1 rounded-full transition-colors ${currentStep >= stepNumber ? 'bg-luvin-pink' : 'bg-gray-200 group-hover:bg-gray-300'}`}></span>
+                    <span className={`block mt-1.5 text-[11px] max-[359px]:text-[10px] sm:text-sm leading-tight whitespace-nowrap ${isActive ? 'font-bold text-gray-900' : 'text-gray-500'}`}>
+                        {stepNumber}. {label}
+                    </span>
                 </button>
             );
         })}
-      </div>
-    </div>
+    </nav>
   );
 };
+
+/** Nút nhỏ trên thanh công cụ của khung xem trước. */
+const ToolButton: React.FC<{ label: string; onClick: () => void; disabled?: boolean; danger?: boolean; text?: string; children: React.ReactNode }> = ({ label, onClick, disabled, danger, text, children }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        title={label}
+        aria-label={label}
+        className={`h-9 min-w-9 px-2 rounded-lg flex items-center justify-center gap-1.5 whitespace-nowrap text-xs font-semibold transition-colors disabled:opacity-30 ${danger ? 'text-red-600 hover:bg-red-50' : 'text-gray-700 hover:bg-gray-100'}`}
+    >
+        {children}
+        {text && <span className="max-[359px]:hidden">{text}</span>}
+    </button>
+);
+
+const TEXT_COLORS = ['#333333', '#000000', '#ffffff', '#b91c1c', '#efa3b5', '#1d4ed8', '#15803d', '#b45309'];
 
 const FontSelector: React.FC<{ 
     value: string; 
@@ -234,7 +217,7 @@ const TextEditor: React.FC<{
     const { setIsEditingText } = config as any; // We need to set this to prevent global delete key
     
     return (
-        <div className="p-4 relative text-left animate-fade-in">
+        <div className="sm:p-2 relative text-left animate-fade-in">
             {isLocked && (
                 <div 
                     className="absolute inset-0 z-20 bg-gray-50/40 backdrop-blur-[1px] flex items-center justify-center rounded-xl cursor-not-allowed border-2 border-dashed border-orange-200 m-1"
@@ -256,13 +239,13 @@ const TextEditor: React.FC<{
                 <div className="flex gap-2 relative z-30">
                     <button 
                         onClick={onAddText} 
-                        className="text-[10px] uppercase font-black border-2 border-gray-100 text-gray-500 px-3 py-1.5 rounded-xl hover:bg-gray-50 hover:border-gray-200 transition-all active:scale-95"
+                        className="text-xs font-semibold border border-gray-300 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-50 hover:border-gray-200 transition-all active:scale-95"
                     >
                         + {t('studio.add_text')}
                     </button>
                     <button 
                         onClick={deselect} 
-                        className="text-[10px] uppercase font-black bg-luvin-pink text-gray-800 px-4 py-1.5 rounded-xl hover:opacity-90 shadow-sm transition-all active:scale-95"
+                        className="text-xs font-bold bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-all active:scale-95"
                     >
                         {t('studio.done')}
                     </button>
@@ -270,7 +253,7 @@ const TextEditor: React.FC<{
             </div>
             <div className="space-y-5">
                 <div>
-                    <label className="text-[10px] font-black text-gray-400 uppercase mb-1.5 block tracking-widest">{t('studio.text_content')}</label>
+                    <label className="text-xs font-semibold text-gray-600 mb-1.5 block">{t('studio.text_content')}</label>
                     <textarea
                         value={activeText.content}
                         onChange={e => updateActiveText({ content: e.target.value })}
@@ -285,7 +268,7 @@ const TextEditor: React.FC<{
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase mb-1.5 block tracking-widest">{t('studio.font_family')}</label>
+                        <label className="text-xs font-semibold text-gray-600 mb-1.5 block">{t('studio.font_family')}</label>
                         <FontSelector 
                             value={activeText.font} 
                             onChange={(font) => updateActiveText({ font })}
@@ -294,14 +277,15 @@ const TextEditor: React.FC<{
                         />
                     </div>
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase mb-1.5 block tracking-widest">{t('studio.font_size')}</label>
+                        <label className="text-xs font-semibold text-gray-600 mb-1.5 block">{t('studio.font_size')}</label>
                         <div className="relative">
                             <input 
                                 type="number" 
                                 min="8" 
                                 max="100" 
-                                value={activeText.size} 
-                                onChange={e => updateActiveText({ size: parseInt(e.target.value)})} 
+                                value={activeText.size || ''} 
+                                onChange={e => updateActiveText({ size: parseInt(e.target.value) || 0 })}
+                                onBlur={() => { if (activeText.size < 8) updateActiveText({ size: 8 }); }} 
                                 disabled={isLocked}
                                 readOnly={isLocked}
                                 className={`w-full p-2.5 border-2 rounded-xl text-sm bg-white transition-all ${isLocked ? 'bg-gray-50 text-gray-400 border-gray-100 cursor-not-allowed' : 'border-gray-100 focus:border-luvin-pink'} outline-none font-bold`}
@@ -310,11 +294,20 @@ const TextEditor: React.FC<{
                         </div>
                     </div>
                 </div>
+                <div className={isLocked ? 'opacity-50 pointer-events-none' : ''}>
+                    <span className="text-xs font-semibold text-gray-600 mb-1.5 block">{t('studio.color')}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {TEXT_COLORS.map(color => (
+                            <button key={color} type="button" aria-label={color} aria-pressed={activeText.color === color} onClick={() => updateActiveText({ color })} className={`w-8 h-8 rounded-full border ${activeText.color === color ? 'ring-2 ring-offset-1 ring-gray-900 border-transparent' : 'border-gray-300'}`} style={{ backgroundColor: color }} />
+                        ))}
+                        <input type="color" aria-label={t('studio.color')} value={/^#[0-9a-f]{6}$/i.test(activeText.color) ? activeText.color : '#333333'} onChange={e => updateActiveText({ color: e.target.value })} className="w-9 h-9 bg-transparent cursor-pointer" />
+                    </div>
+                </div>
                 <div className="flex items-center justify-between gap-3 pt-2">
                     <button 
                         onClick={() => updateActiveText({background: !activeText.background})} 
                         disabled={isLocked}
-                        className={`text-[10px] uppercase tracking-widest px-4 py-3 rounded-xl flex-1 font-black transition-all ${activeText.background ? 'bg-luvin-pink text-gray-800 shadow-md' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'} ${isLocked ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        className={`text-xs px-4 py-3 rounded-xl flex-1 font-semibold transition-all ${activeText.background ? 'bg-luvin-pink text-gray-800 shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'} ${isLocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       {activeText.background ? t('studio.remove_blur') : t('studio.add_blur')}
                     </button>
@@ -323,10 +316,11 @@ const TextEditor: React.FC<{
                            <button 
                                 key={align} 
                                 onClick={() => updateActiveText({ textAlign: align })} 
+                                aria-label={align}
                                 className={`px-4 py-2 text-xs font-black transition-all ${(activeText.textAlign || 'center') === align ? 'bg-luvin-pink text-gray-800' : 'bg-white text-gray-400 hover:bg-gray-50'}`}
                                 title={align.toUpperCase()}
                            >
-                             {align === 'left' ? '⫷' : align === 'center' ? '⫸⫷' : '⫸'}
+                             {align === 'left' ? <AlignLeft className="w-4 h-4" /> : align === 'center' ? <AlignCenter className="w-4 h-4" /> : <AlignRight className="w-4 h-4" />}
                            </button>
                         ))}
                     </div>
@@ -372,11 +366,11 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const previewContainerParentRef = useRef<HTMLDivElement>(null);
   const frameCaptureRef = useRef<HTMLDivElement>(null);
-  const [previewWidth, setPreviewWidth] = useState(480);
+  const [stageSize, setStageSize] = useState(360);
   const [isSaving, setIsSaving] = useState(false);
   const [isDesignLoading, setIsDesignLoading] = useState(false);
-  const [isBottomBarVisible, setIsBottomBarVisible] = useState(true);
-  const lastScrollY = useRef(0);
+  const [isTyping, setIsTyping] = useState(false);
+  const [showDraftNotice, setShowDraftNotice] = useState(false);
   const [isEditingText, setIsEditingText] = useState(false);
   const [activePartType, setActivePartType] = useState<'hair' | 'hat' | 'face' | 'shirt' | 'pants' | 'set'>('shirt');
   const [hotPartIds, setHotPartIds] = useState<string[]>([]);
@@ -390,31 +384,25 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   const [urgencyTimeLeft, setUrgencyTimeLeft] = useState(900);
   const urgencyTimerRef = useRef<any>(null);
 
-  const [history, setHistory] = useState<string[]>(() => [safeJsonStringify(config)]);
-  const [historyIndex, setHistoryIndex] = useState(0);
-  const skipHistoryRef = useRef(false);
+  const [history, setHistory] = useState(() => startHistory(safeJsonStringify(config)));
 
   const topCharmUploadRef = useRef<HTMLInputElement>(null);
 
   const allParts = useMemo(() => (Object.values(legoParts) as LegoPart[][]).flat().reduce((acc, part) => ({ ...acc, [part.id]: part }), {} as Record<string, LegoPart>), [legoParts]);
 
-  // Handle History Management in Effect
+  // Gộp các thay đổi liên tiếp (đang kéo, đang gõ) thành một bước hoàn tác
   useEffect(() => {
-    if (skipHistoryRef.current) {
-        skipHistoryRef.current = false;
-        return;
-    }
-    
-    const configStr = safeJsonStringify(config);
-    if (configStr !== history[historyIndex]) {
-        setHistory(prev => {
-            const next = prev.slice(0, historyIndex + 1);
-            next.push(configStr);
-            return next.slice(-20);
-        });
-        setHistoryIndex(prev => Math.min(prev + 1, 19));
-    }
+    const timer = setTimeout(() => setHistory(prev => pushHistory(prev, safeJsonStringify(config))), 350);
+    return () => clearTimeout(timer);
   }, [config]);
+
+  // Đổi bước thì về đầu trang để thấy khung xem trước
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    window.scrollTo(0, 0);
+  }, [step]);
 
   // FUNNEL TRACKING
   useEffect(() => {
@@ -427,24 +415,10 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
     }
   }, [step, isEditingOrder]);
 
-  // RECOVERY CHECK (ABANDONED CART LOGIC)
+  // App đã nạp sẵn thiết kế làm dở; ở đây chỉ báo cho khách biết và cho chọn làm mẫu mới
   useEffect(() => {
-    const savedDraft = localStorage.getItem('active_design_draft');
-    if (savedDraft && !isEditingOrder && step === 1) {
-        try {
-            const parsed = JSON.parse(savedDraft);
-            if (parsed.characters.length > 0 || parsed.background.value !== INITIAL_FRAME_CONFIG.background.value) {
-                const recover = confirm(t('studio.recover_draft_confirm'));
-                if (recover) {
-                    setConfig(parsed);
-                    setStep(3);
-                } else {
-                    setConfig(INITIAL_FRAME_CONFIG);
-                    localStorage.removeItem('active_design_draft');
-                }
-            }
-        } catch(e) {}
-    }
+    if (isEditingOrder || step !== 1) return;
+    if (config.characters.length > 0 || config.background.value !== INITIAL_FRAME_CONFIG.background.value) setShowDraftNotice(true);
   }, []);
 
   useEffect(() => {
@@ -461,8 +435,6 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   }, [backgrounds, hotPartIds, allParts, legoParts]);
 
   const { totalPrice, priceBreakdown } = useMemo(() => calculatePrice(config, allParts, frames, templates, config.templateId), [config, allParts, frames, templates]);
-  const remainingForFreeShip = FREE_SHIPPING_THRESHOLD - totalPrice;
-  const freeShipPercent = Math.min(100, (totalPrice / FREE_SHIPPING_THRESHOLD) * 100);
 
   useEffect(() => {
     if (step === 4 && !isEditingOrder && !urgencyTimerRef.current) {
@@ -569,32 +541,25 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
       setIsSaving(false);
   };
 
-  const handleUndo = () => {
-      if (historyIndex > 0) {
-          skipHistoryRef.current = true;
-          const newIndex = historyIndex - 1;
-          setHistoryIndex(newIndex);
-          setConfig(JSON.parse(history[newIndex]));
-      }
+  const moveInHistory = (direction: -1 | 1) => {
+      const latest = pushHistory(history, safeJsonStringify(config)); // kể cả thay đổi chưa kịp ghi
+      const next = moveHistory(latest, direction);
+      if (next === latest) return;
+      setHistory(next);
+      setSelectedItemId(null);
+      setConfig(JSON.parse(next.items[next.index]));
   };
+  const handleUndo = () => moveInHistory(-1);
+  const handleRedo = () => moveInHistory(1);
 
-  const handleRedo = () => {
-      if (historyIndex < history.length - 1) {
-          skipHistoryRef.current = true;
-          const newIndex = historyIndex + 1;
-          setHistoryIndex(newIndex);
-          setConfig(JSON.parse(history[newIndex]));
-      }
+  const startNewDesign = () => {
+      setConfig(INITIAL_FRAME_CONFIG);
+      setSelectedItemId(null);
+      setShowDraftNotice(false);
+      showToast(t('studio.reset_success'), 'success');
   };
-
   const handleReset = () => {
-    if (confirm(t('studio.reset_confirm'))) {
-        setConfig(INITIAL_FRAME_CONFIG);
-        setHistory([JSON.stringify(INITIAL_FRAME_CONFIG)]);
-        setHistoryIndex(0);
-        localStorage.removeItem('active_design_draft');
-        showToast(t('studio.reset_success'), 'success');
-    }
+    if (confirm(t('studio.reset_confirm'))) startNewDesign();
   };
 
   useEffect(() => {
@@ -612,8 +577,7 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
             const sharedConfig = await getSharedDesign(designId);
             if (sharedConfig) {
                 setConfig(sharedConfig);
-                setHistory([JSON.stringify(sharedConfig)]);
-                setHistoryIndex(0);
+                setHistory(startHistory(safeJsonStringify(sharedConfig)));
                 showToast(t('studio.design_loaded'), 'success');
             } else {
                 showToast(t('studio.design_not_found'), 'error');
@@ -701,39 +665,22 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
       }
   };
 
+  // Khung xem trước: máy tính vừa chiều cao màn hình, điện thoại chừa chỗ cho phần chọn bên dưới.
+  // Chỉ tính lại khi bề ngang đổi, để thanh địa chỉ trên điện thoại ẩn hiện không làm khung nhảy.
   useEffect(() => {
-    const controlNavbar = () => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY.current && currentScrollY > 100) {
-        setIsBottomBarVisible(false);
-      } else {
-        setIsBottomBarVisible(true);
-      }
-      lastScrollY.current = currentScrollY;
-    };
-    window.addEventListener('scroll', controlNavbar);
-    return () => {
-      window.removeEventListener('scroll', controlNavbar);
-    };
-  }, []);
-
-  useEffect(() => {
-    const observer = new ResizeObserver(entries => {
-      if (entries[0]) {
-        const { width } = entries[0].contentRect;
-        setPreviewWidth(width > 520 ? 520 : width);
-      }
+    const column = previewContainerParentRef.current;
+    if (!column) return;
+    let lastWidth = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (!width || width === lastWidth) return;
+      lastWidth = width;
+      const isDesktop = window.innerWidth >= 1024;
+      const maxHeight = isDesktop ? window.innerHeight - 210 : window.innerHeight * 0.36;
+      setStageSize(Math.round(Math.min(width, 620, Math.max(isDesktop ? 380 : 220, maxHeight))));
     });
-
-    if (previewContainerParentRef.current) {
-      observer.observe(previewContainerParentRef.current);
-    }
-
-    return () => {
-      if (previewContainerParentRef.current) {
-        observer.unobserve(previewContainerParentRef.current);
-      }
-    };
+    observer.observe(column);
+    return () => observer.disconnect();
   }, []);
   
   const selectedText = useMemo(() => {
@@ -910,7 +857,7 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
               backgroundColor: null,
               useCORS: true, 
               allowTaint: true, 
-              scale: 3,      
+              scale: Math.max(3, 1350 / (container.offsetWidth || 450)), // khung xem trước nhỏ vẫn ra ảnh nét
               logging: false,
               scrollX: 0,    
               scrollY: 0,
@@ -1004,6 +951,37 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
     }
   };
 
+  const selectedItem = useMemo(() => {
+      if (!selectedItemId?.startsWith('item-')) return null;
+      const id = parseInt(selectedItemId.split('-')[1], 10);
+      return (Array.isArray(config.draggableItems) ? config.draggableItems : []).find(item => item.id === id) || null;
+  }, [selectedItemId, config.draggableItems]);
+  const selectedItemColors = selectedItem ? allParts[selectedItem.partId]?.colors || [] : [];
+
+  const handleConsult = async (e: React.MouseEvent) => {
+      if (!navigator.clipboard?.writeText) return; // không sao chép được thì mở thẳng Zalo
+      e.preventDefault();
+      const template = templates.find(item => item.id === config.templateId);
+      const imageUrl = config.previewImageUrl || template?.imageUrl;
+      const openZalo = () => {
+          if (!window.open(CONSULT_ZALO_URL, '_blank')) window.location.href = CONSULT_ZALO_URL;
+      };
+      try {
+          await navigator.clipboard.writeText(buildStudioMessage({
+              intro: t('collection.zalo_message_prefix'),
+              name: template?.name || t('studio.own_design'),
+              breakdown: priceBreakdown,
+              totalLabel: t('studio.subtotal_label'),
+              total: totalPrice,
+              imageLine: imageUrl?.startsWith('http') ? `${t('collection.sample_image')}${imageUrl}` : undefined,
+          }));
+          alert(t('collection.zalo_copy_success'));
+      } catch (err) {
+          console.error(err);
+      }
+      openZalo();
+  };
+
   const handleCharacterDoubleClick = (charId: number) => {
       setStep(3); 
       setSelectedItemId(`character-${charId}`);
@@ -1063,99 +1041,89 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   };
 
   return (
-    <div className="bg-gray-50 py-2 sm:py-6 safe-bottom">
+    <div className="bg-gray-50 pb-6 sm:py-6">
       <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center mb-2">
-            <div className="text-sm text-gray-400">
-                <button onClick={() => navigateTo('home')} className="hover:underline">{t('nav.home')}</button> / {t('studio.design')}
-            </div>
-        </div>
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-800 mb-2">
+        <h1 className="sr-only sm:not-sr-only sm:text-2xl sm:font-bold sm:text-gray-900">
             {isEditingOrder ? t('studio.edit_order') : t(PURCHASING_ENABLED ? 'studio.design_and_buy' : 'nav.studio')}
         </h1>
         
         <StepIndicator currentStep={step} setStep={setStep} />
-        
-        {/* NÂNG CẤP: Grid Layout với tính năng Sticky Preview cho PC */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 lg:items-start">
-          
-          {/* CỘT TRÁI (Preview): Cố định lg:sticky khi cuộn chuột trên PC */}
-          <div className="lg:col-span-7 lg:sticky lg:top-24 lg:self-start z-10" ref={previewContainerParentRef}>
-            <div>
-                <div className="flex justify-between items-center mb-2 px-1">
-                    <h3 className="font-bold text-gray-800 text-[10px] sm:text-base uppercase tracking-tight text-left">{t('studio.design_preview')}</h3>
-                    <div className="flex items-center gap-1 sm:gap-2">
-                        <div className="flex gap-1 pr-1 sm:pr-2 mr-1 sm:mr-2 border-r border-gray-200">
-                            <button onClick={addText} className="h-7 sm:h-8 px-2 sm:px-3 rounded-lg border border-gray-300 bg-white text-gray-700 flex items-center gap-1 hover:bg-gray-50 active:scale-95 transition-all shadow-sm" title={t('studio.add_text_quick')}>
-                                <span className="text-xs sm:text-sm font-black">T+</span><span className="text-[10px] font-bold hidden sm:inline">{t('studio.add_text')}</span>
-                            </button>
-                            <button onClick={() => topCharmUploadRef.current?.click()} className="h-7 sm:h-8 px-2 sm:px-3 rounded-lg border border-gray-300 bg-white text-gray-700 flex items-center gap-1 hover:bg-gray-50 active:scale-95 transition-all shadow-sm" title={t('studio.add_image_quick')}>
-                                <span className="text-xs sm:text-sm">🖼️</span><span className="text-[10px] font-bold hidden sm:inline">{t('studio.image')}</span>
-                            </button>
-                            <input type="file" id="top-charm-upload" ref={topCharmUploadRef} accept="image/*" onChange={handleTopCharmUpload} className="hidden" />
-                        </div>
-                        <button 
-                            onClick={handleUndo} 
-                            disabled={historyIndex <= 0}
-                            className="w-7 h-7 sm:w-8 sm:h-8 rounded border bg-white flex items-center justify-center text-gray-600 disabled:opacity-30 hover:bg-gray-50 active:scale-95 transition-all"
-                            title={t('studio.undo')}
-                        >
-                            <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>
-                        </button>
-                        <button 
-                            onClick={handleRedo} 
-                            disabled={historyIndex >= history.length - 1}
-                            className="w-7 h-7 sm:w-8 sm:h-8 rounded border bg-white flex items-center justify-center text-gray-600 disabled:opacity-30 hover:bg-gray-50 active:scale-95 transition-all"
-                            title={t('studio.redo')}
-                        >
-                            <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" /></svg>
-                        </button>
-                        <button onClick={handleReset} className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-gray-300 bg-white flex items-center justify-center text-red-500 hover:bg-red-50 active:scale-95 transition-all shadow-sm" title={t('studio.reset_design')}>
-                            <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                        </button>
-                        <button onClick={handleShare} className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-gray-300 bg-white flex items-center justify-center text-blue-600 hover:bg-blue-50 active:scale-95 transition-all shadow-sm" title={t('studio.share_design')}>
-                            <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
-                        </button>
-                        {isCTV && (
-                            <button onClick={() => setShowSaveModal(true)} className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-gray-300 bg-white flex items-center justify-center text-green-600 hover:bg-green-50 active:scale-95 transition-all shadow-sm" title="Lưu thiết kế CTV">
-                                <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>
-                            </button>
-                        )}
-                    </div>
+
+        {showDraftNotice && step === 1 && (
+            <div className="mb-3 p-3 rounded-xl bg-white border border-gray-200 flex flex-wrap items-center gap-x-4 gap-y-2 text-left">
+                <p className="text-sm text-gray-800 flex-1 min-w-[180px]">{t('studio.draft_notice')}</p>
+                <div className="flex gap-2">
+                    <button type="button" onClick={startNewDesign} className="px-3 py-2 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700">{t('studio.draft_new')}</button>
+                    <button type="button" onClick={() => { setShowDraftNotice(false); setStep(3); }} className="px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-semibold">{t('studio.draft_continue')}</button>
                 </div>
-                <div 
-                    className="bg-gray-100 rounded-lg flex items-center justify-center aspect-square p-2 mb-2 lg:mb-0 shadow-inner cursor-default"
+            </div>
+        )}
+        
+        {/* Điện thoại xếp dọc, khung xem trước dính dưới menu; máy tính chia 2 cột */}
+        <div className="lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
+          
+          <div className={`lg:col-span-7 lg:sticky lg:top-20 z-30 -mx-4 px-4 lg:mx-0 lg:px-0 bg-gray-50 ${step !== 4 && !isTyping ? 'sticky top-[50px] pt-2' : 'relative'}`}>
+            <div ref={previewContainerParentRef} className="relative rounded-2xl border border-gray-200 bg-white shadow-sm">
+                <div className="flex items-center justify-between gap-1 px-1.5 h-11 border-b border-gray-100">
+                    {selectedItemId ? (
+                        <>
+                            <div className="flex items-center">
+                                <ToolButton label={t('studio.align_center')} onClick={() => handleAlignItem('center')}><Crosshair className="w-4 h-4" /></ToolButton>
+                                <ToolButton label={t('studio.align_horizontal')} onClick={() => handleAlignItem('center-x')}><AlignHorizontalJustifyCenter className="w-4 h-4" /></ToolButton>
+                                <ToolButton label={t('studio.align_vertical')} onClick={() => handleAlignItem('center-y')}><AlignVerticalJustifyCenter className="w-4 h-4" /></ToolButton>
+                                {(selectedItem?.type === 'accessory' || selectedItem?.type === 'pet') && (
+                                    <ToolButton label={t('studio.flip')} onClick={() => handleItemFlip(selectedItemId)}><FlipHorizontal className="w-4 h-4" /></ToolButton>
+                                )}
+                                <ToolButton label={t('studio.delete_item')} text={t('studio.delete_item')} danger onClick={() => handleItemRemoveCompletely(selectedItemId)}><Trash2 className="w-4 h-4" /></ToolButton>
+                            </div>
+                            <button type="button" onClick={() => setSelectedItemId(null)} className="h-8 px-4 mr-1 rounded-lg bg-gray-900 text-white text-xs font-semibold">{t('studio.done')}</button>
+                        </>
+                    ) : (
+                        <>
+                            <div className="flex items-center">
+                                <ToolButton label={t('studio.add_text')} text={t('studio.add_text')} onClick={addText}><Type className="w-4 h-4" /></ToolButton>
+                                <ToolButton label={t('studio.add_image')} text={t('studio.add_image')} onClick={() => topCharmUploadRef.current?.click()}><ImagePlus className="w-4 h-4" /></ToolButton>
+                                <input type="file" id="top-charm-upload" ref={topCharmUploadRef} accept="image/*" onChange={handleTopCharmUpload} className="hidden" />
+                            </div>
+                            <div className="flex items-center">
+                                <ToolButton label={t('studio.undo')} onClick={handleUndo} disabled={history.index <= 0}><Undo2 className="w-4 h-4" /></ToolButton>
+                                <ToolButton label={t('studio.redo')} onClick={handleRedo} disabled={history.index >= history.items.length - 1}><Redo2 className="w-4 h-4" /></ToolButton>
+                                <ToolButton label={t('studio.reset_design')} onClick={handleReset}><RotateCcw className="w-4 h-4" /></ToolButton>
+                                <ToolButton label={t('studio.share_design')} onClick={handleShare} disabled={isSaving}><Share2 className="w-4 h-4" /></ToolButton>
+                                {isCTV && <ToolButton label="Lưu thiết kế CTV" onClick={() => setShowSaveModal(true)}><Save className="w-4 h-4" /></ToolButton>}
+                            </div>
+                        </>
+                    )}
+                </div>
+                <div
+                    className="flex items-center justify-center rounded-b-2xl bg-gray-100 cursor-default"
+                    style={{ height: stageSize }}
                     onClick={() => setSelectedItemId(null)}
                 >
-                    <div onClick={e => e.stopPropagation()} className="w-full h-full flex items-center justify-center">
+                    <div onClick={e => e.stopPropagation()}>
                         <FramePreview 
-                            ref={frameCaptureRef} frames={frames} config={config} containerWidth={previewWidth - 32} onItemTransform={handleItemTransform} onItemRemove={handleItemRemoveCompletely} onTextUpdate={handleTextUpdate} onItemUpdate={handleItemUpdate} onCharacterUpdate={handleCharacterUpdate} onItemFlip={handleItemFlip} onCharacterDoubleClick={handleCharacterDoubleClick} onAutoAdvance={handleAutoAdvance} className="w-full h-full" selectedItemId={selectedItemId} setSelectedItemId={setSelectedItemId} setIsEditingText={setIsEditingText} allParts={allParts} activePartType={activePartType} logoUrl={logoUrl} previewFont={previewFont} onAlign={(type) => handleAlignItem(type === 'horizontal' ? 'center-x' : type === 'vertical' ? 'center-y' : 'center')} 
+                            ref={frameCaptureRef} frames={frames} config={config} containerWidth={stageSize * 0.93} onItemTransform={handleItemTransform} onItemRemove={handleItemRemoveCompletely} onTextUpdate={handleTextUpdate} onItemUpdate={handleItemUpdate} onCharacterUpdate={handleCharacterUpdate} onItemFlip={handleItemFlip} onCharacterDoubleClick={handleCharacterDoubleClick} onAutoAdvance={handleAutoAdvance} selectedItemId={selectedItemId} setSelectedItemId={setSelectedItemId} setIsEditingText={setIsEditingText} allParts={allParts} activePartType={activePartType} logoUrl={logoUrl} previewFont={previewFont} showToolbar={false}
                         />
                     </div>
                 </div>
-
-
-
-                <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex gap-3 items-start shadow-sm hidden lg:flex text-left">
-                    <span className="text-amber-500 mt-0.5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm8.706-1.442c1.146-.573 2.437.463 2.126 1.706l-.709 2.836.042-.02a.75.75 0 01.67 1.34l-.04.022c-1.147.573-2.438-.463-2.127-1.706l.71-2.836-.042.02a.75.75 0 11-.671-1.34l.041-.022zM12 9a.75.75 0 100-1.5.75.75 0 000 1.5z" clipRule="evenodd" /></svg></span>
-                    <div className="text-xs text-amber-900 leading-relaxed"><p className="font-bold mb-1">{t('studio.important_note')}</p><p>{t('studio.preview_disclaimer')}</p></div>
-                </div>
+                {selectedItemColors.length > 1 && selectedItemId && (
+                    <div className="absolute top-full left-2 right-2 -mt-1 z-10 bg-white border border-gray-200 rounded-xl shadow-lg px-2 py-1">
+                        <ColorSwatches colors={selectedItemColors} selected={selectedItem?.selectedColor} onSelect={color => handleItemUpdate(selectedItemId, { selectedColor: color })} />
+                    </div>
+                )}
             </div>
+            <p className="hidden lg:block mt-3 text-xs text-gray-600 leading-relaxed text-left">{t('studio.preview_disclaimer')}</p>
           </div>
 
           {/* CỘT PHẢI (Tools): Cuộn chuột bình thường */}
-          <div className="lg:col-span-5 mt-2 lg:mt-0" id="builder-action-area"> 
-              {(step === 2 || step === 3) && (
-                  <div className="mb-3 px-1 animate-fade-in text-left">
-                      <div className="flex justify-between items-center text-[10px] mb-1">
-                          <span className="text-gray-500 font-medium">{remainingForFreeShip > 0 ? (t('studio.add_more_for_freeship', { amount: formatCurrency(remainingForFreeShip) })) : (<b className="text-green-600 flex items-center gap-1">{t('studio.already_freeship')}</b>)}</span>
-                          <span className="text-gray-400 font-bold">{Math.round(freeShipPercent)}%</span>
-                      </div>
-                      <div className="w-full h-1 bg-gray-200 rounded-full overflow-hidden"><div className="h-full bg-gradient-to-r from-pink-300 to-luvin-pink transition-all duration-500 ease-out rounded-full shadow-[0_0_8px_rgba(239,163,181,0.6)]" style={{ width: `${freeShipPercent}%` }}></div></div>
-                  </div>
-              )}
-              <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-                  {selectedText ? (<TextEditor 
+          <div
+              className="lg:col-span-5 mt-3 lg:mt-0"
+              id="builder-action-area"
+              onFocus={e => { if (isTypingTarget(e.target) && (e.target as HTMLElement).tagName !== 'SELECT') setIsTyping(true); }}
+              onBlur={() => setIsTyping(false)}
+          > 
+              <div>
+                  {selectedText ? (<div className="bg-white p-4 rounded-2xl border border-gray-200"><TextEditor 
                         activeText={selectedText} 
                         setConfig={setConfig} 
                         config={{...config, setIsEditingText} as any} 
@@ -1164,11 +1132,11 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
                         onAddText={addText} 
                         uploadedFonts={uploadedFonts} 
                         setPreviewFont={setPreviewFont} 
-                      />) : (<div className="min-h-[350px]">{renderStepContent()}</div>)}
+                      /></div>) : renderStepContent()}
               </div>
               {!selectedText && (
-                <>
-                  <div className="mt-4 text-right font-bold text-lg text-gray-800 hidden lg:block">{t('studio.subtotal_label')} <span className="text-luvin-pink">{formatCurrency(totalPrice)}</span></div>
+                <div className="lg:sticky lg:bottom-0 lg:bg-gray-50 lg:pb-3 lg:z-10">
+                  <div className="pt-3 text-right font-bold text-lg text-gray-800 hidden lg:block">{t('studio.subtotal_label')} <span>{formatCurrency(totalPrice)}</span></div>
                   <div className="mt-2 hidden lg:flex items-center gap-4">
                       {editingCartIndex !== null && step === 4 ? (
                         <div className="w-full flex flex-col gap-2">
@@ -1180,27 +1148,34 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
                       ) : (
                         <div className="w-full flex items-center gap-4">
                            <button onClick={() => setStep(Math.max(1, step - 1))} disabled={step === 1} className="w-full bg-white border border-gray-300 text-gray-800 font-bold py-3 px-8 rounded-lg disabled:opacity-50 hover:bg-gray-100 transition-colors">&larr; {t('studio.back')}</button>
-                           <button onClick={() => setStep(Math.min(4, step + 1))} disabled={step === 4} className="w-full bg-luvin-pink text-gray-800 font-bold py-3 px-8 rounded-lg disabled:opacity-50 hover:opacity-90 transition-colors shadow-md">{t('studio.next')}</button>
+                           {step < 4 && <button onClick={() => setStep(step + 1)} className="w-full bg-luvin-pink text-gray-900 font-bold py-3 px-8 rounded-lg hover:opacity-90 transition-colors">{t('studio.next')}</button>}
+                           {step === 4 && !PURCHASING_ENABLED && <a href={CONSULT_ZALO_URL} onClick={handleConsult} target="_blank" rel="noopener noreferrer" className="w-full text-center bg-luvin-pink text-gray-900 font-bold py-3 px-6 rounded-lg hover:opacity-90 transition-colors">{t('studio.send_to_shop')}</a>}
                         </div>
                       )}
                   </div>
-                </>
-              )}
-               <div className={`lg:hidden fixed bottom-0 left-0 right-0 bg-white shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] p-4 z-50 transition-transform duration-300 ease-in-out safe-bottom ${isBottomBarVisible ? 'translate-y-0' : 'translate-y-full'}`}>
-                     <div className="flex justify-between items-center mb-3"><span className="text-xs font-medium text-gray-500">{t('studio.subtotal_label')}</span><span className="font-bold text-lg text-luvin-pink">{formatCurrency(totalPrice)}</span></div>
-                     {editingCartIndex !== null && step === 4 ? (
-                        <div className="flex gap-2">
-                            <button onClick={onCancelEdit} className="flex-1 bg-gray-200 text-gray-800 font-bold py-3 rounded-lg hover:bg-gray-300 transition-colors text-sm">{t('studio.cancel_edit')}</button>
-                            <button onClick={() => handleAddToCartWrapper(false)} disabled={isSaving} className="flex-[2] bg-luvin-pink text-gray-800 font-bold py-3 rounded-lg text-sm hover:opacity-90 transition-colors disabled:opacity-50">{isSaving ? '...' : (isEditingOrder ? t('studio.save_to_order') : t('studio.update_cart_label'))}</button>
-                        </div>
-                     ) : (
-                         <div className="flex gap-3">
-                           <button onClick={() => setStep(Math.max(1, step - 1))} disabled={step === 1} className="flex-1 bg-white border border-gray-300 text-gray-800 font-bold py-3 rounded-lg disabled:opacity-50 text-sm">{t('studio.back')}</button>
-                           <button onClick={() => setStep(Math.min(4, step + 1))} disabled={step === 4} className="flex-[2] bg-luvin-pink text-gray-800 font-bold py-3 rounded-lg disabled:opacity-50 shadow-md text-sm">{t('studio.next')}</button>
-                         </div>
-                     )}
                 </div>
-               <div className="lg:hidden h-24"></div>
+              )}
+               <div className={`lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40 safe-bottom ${isTyping ? 'hidden' : ''}`}>
+                   <div className="flex items-center gap-2 px-4 py-2.5">
+                       <div className="flex-1 min-w-0 text-left leading-tight">
+                           <span className="block text-[11px] text-gray-600">{t('studio.subtotal')}</span>
+                           <span className="block font-bold text-base text-gray-900 whitespace-nowrap">{formatCurrency(totalPrice)}</span>
+                       </div>
+                       {editingCartIndex !== null && step === 4 ? (
+                           <>
+                               <button onClick={onCancelEdit} className="border border-gray-300 text-gray-800 font-semibold px-3 py-3 rounded-lg text-sm">{t('studio.cancel_edit')}</button>
+                               <button onClick={() => handleAddToCartWrapper(false)} disabled={isSaving} className="bg-luvin-pink text-gray-900 font-bold px-4 py-3 rounded-lg text-sm disabled:opacity-50">{isSaving ? '...' : (isEditingOrder ? t('studio.save_to_order') : t('studio.update_cart_label'))}</button>
+                           </>
+                       ) : (
+                           <>
+                               {step > 1 && <button onClick={() => setStep(step - 1)} className="border border-gray-300 text-gray-800 font-semibold px-3 py-3 rounded-lg text-sm">{t('studio.back')}</button>}
+                               {step < 4 && <button onClick={() => setStep(step + 1)} className="bg-luvin-pink text-gray-900 font-bold px-5 py-3 rounded-lg text-sm">{t('studio.next')}</button>}
+                               {step === 4 && !PURCHASING_ENABLED && <a href={CONSULT_ZALO_URL} onClick={handleConsult} target="_blank" rel="noopener noreferrer" className="bg-luvin-pink text-gray-900 font-bold px-4 py-3 rounded-lg text-sm">{t('studio.send_to_shop')}</a>}
+                           </>
+                       )}
+                   </div>
+                </div>
+               <div className="lg:hidden h-20"></div>
           </div>
         </div>
       </div>

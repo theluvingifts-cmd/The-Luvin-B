@@ -35,6 +35,8 @@ interface FramePreviewProps {
   previewFont?: string | null; 
   allowTextScaling?: boolean;
   onAlign?: (type: 'center' | 'horizontal' | 'vertical') => void;
+  /** Studio của khách tự vẽ thanh công cụ riêng, không để nổi đè lên thiết kế. */
+  showToolbar?: boolean;
 }
 
 const SafeImage = memo(({ src, style, className, alt, priority, disableTransition, ...props }: React.ImgHTMLAttributes<HTMLImageElement> & { priority?: boolean; disableTransition?: boolean }) => {
@@ -504,7 +506,8 @@ const FramePreview = React.forwardRef<HTMLDivElement, FramePreviewProps>(({
   logoUrl, 
   previewFont, 
   allowTextScaling, 
-  onAlign 
+  onAlign,
+  showToolbar = true
 }, ref) => {
   const currentFrames = useMemo(() => propFrames || FRAME_OPTIONS, [propFrames]);
   const frameOption = useMemo(() => currentFrames.find(f => f.id === config.frameId) || currentFrames[0] || FRAME_OPTIONS[0], [currentFrames, config.frameId]);
@@ -831,7 +834,7 @@ const FramePreview = React.forwardRef<HTMLDivElement, FramePreviewProps>(({
             </div>
         </div>
 
-        {isInteractive && selectedItemId && (
+        {showToolbar && isInteractive && selectedItemId && (
             <div 
                 className="absolute -bottom-24 left-1/2 -translate-x-1/2 z-[200] flex flex-col items-center gap-2 w-max max-w-[90vw] pointer-events-none"
                 onMouseDown={(e) => { e.stopPropagation(); }} 
