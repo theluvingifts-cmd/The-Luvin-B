@@ -134,6 +134,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
     }, [propTemplates]);
     
     const [searchTerm, setSearchTerm] = useState('');
+    const [showMobileFilters, setShowMobileFilters] = useState(false);
     const [activeCategories, setActiveCategories] = useState<string[]>([t('common.all')]);
     const [isMultiCategoryMode, setIsMultiCategoryMode] = useState(false);
     const [selectedTemplate, setSelectedTemplate] = useState<CollectionTemplate | null>(null);
@@ -355,6 +356,17 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
         return result;
     }, [displayTemplates, searchTerm, activeCategories, priceRange, charCount, sortBy, t, allParts, frames, activeProductLine]);
+
+    // Nhãn "Đang hot" chỉ dành cho 6 mẫu: mẫu admin đánh dấu trước, rồi tới mẫu nhiều lượt đặt nhất
+    const hotTemplateIds = useMemo(() => new Set(
+        displayTemplates
+            .filter(tpl => (tpl.productLine || 'lego') === activeProductLine && (tpl.isHot || getDisplayOrderCount(tpl) > 20))
+            .sort((a, b) => Number(!!b.isHot) - Number(!!a.isHot) || getDisplayOrderCount(b) - getDisplayOrderCount(a))
+            .slice(0, 6)
+            .map(tpl => tpl.id)
+    ), [displayTemplates, activeProductLine]);
+
+    const activeFilterCount = Number(priceRange !== 'all') + Number(charCount !== 'all') + Number(sortBy !== 'default');
 
     const isInitialLoading = useMemo(() => {
         return displayTemplates.length === 0;
@@ -2194,14 +2206,14 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         })()}
 
         {/* Simple Clean Header */}
-        <div className="bg-white border-b border-gray-100 pt-16 pb-8 px-4">
+        <div className="bg-white border-b border-gray-100 pt-5 pb-4 sm:pt-16 sm:pb-8 px-4">
             <div className="container mx-auto text-center">
-                <h1 className="text-3xl md:text-5xl font-heading font-bold mb-4 text-gray-900 leading-tight">
+                <h1 className="text-2xl sm:text-3xl md:text-5xl font-heading font-bold mb-3 sm:mb-4 text-gray-900 leading-tight">
                     {t('collection.title')} <span className="text-primary italic">{t('collection.subtitle')}</span>
                 </h1>
                 
                 {/* Search Bar */}
-                <div className="max-w-md mx-auto relative px-2 mt-6">
+                <div className="max-w-md mx-auto relative px-2 mt-3 sm:mt-6">
                     <input 
                         type="text" 
                         placeholder={t('collection.search_placeholder')} 
@@ -2214,7 +2226,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                     </svg>
                 </div>
 
-                <div className="mt-4 flex items-center justify-center gap-2">
+                <div className="mt-3 sm:mt-4 flex items-center justify-center gap-2">
                     <div className="flex items-center gap-1.5 px-3 py-1 bg-yellow-50/50 border border-yellow-100/50 rounded-full">
                         <span className="text-[10px] sm:text-xs text-yellow-600">✨</span>
                         <p className="text-[9px] sm:text-[10px] font-bold text-gray-500 uppercase tracking-tighter">
@@ -2265,7 +2277,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                         handleCategoryToggle(activeCategories[0]);
                                     }
                                 }}
-                                className={`flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1 cursor-pointer ${
+                                className={`hidden sm:flex flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border items-center gap-1 cursor-pointer ${
                                     isMultiCategoryMode
                                         ? 'bg-pink-50 border-luvin-pink text-luvin-pink shadow-sm'
                                         : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
@@ -2274,12 +2286,60 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             >
                                 <span>{isMultiCategoryMode ? '✓ Chọn nhiều dịp' : '➕ Chọn nhiều dịp'}</span>
                             </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowMobileFilters(v => !v)}
+                                aria-expanded={showMobileFilters}
+                                aria-controls="collection-filters"
+                                className={`sm:hidden flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all ${
+                                    showMobileFilters || activeFilterCount > 0 ? 'bg-pink-50 border-luvin-pink text-luvin-pink' : 'bg-white border-gray-200 text-gray-700'
+                                }`}
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M7 12h10M10 18h4" /></svg>
+                                {t('collection.filter')}{activeFilterCount > 0 && ` (${activeFilterCount})`}
+                            </button>
                         </div>
+                    </div>
+                )}
+                {activeProductLine === 'gallery' && (
+                    <div className="flex justify-end sm:hidden">
+                            <button
+                                type="button"
+                                onClick={() => setShowMobileFilters(v => !v)}
+                                aria-expanded={showMobileFilters}
+                                aria-controls="collection-filters"
+                                className={`sm:hidden flex-shrink-0 px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all ${
+                                    showMobileFilters || activeFilterCount > 0 ? 'bg-pink-50 border-luvin-pink text-luvin-pink' : 'bg-white border-gray-200 text-gray-700'
+                                }`}
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M7 12h10M10 18h4" /></svg>
+                                {t('collection.filter')}{activeFilterCount > 0 && ` (${activeFilterCount})`}
+                            </button>
                     </div>
                 )}
 
                 {/* Sub-filters */}
-                <div className="flex flex-wrap items-center gap-4 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                <div id="collection-filters" className={`${showMobileFilters ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-3 sm:gap-4 text-[10px] font-bold uppercase tracking-wider text-gray-500`}>
+                    {activeProductLine !== 'gallery' && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const nextMode = !isMultiCategoryMode;
+                                    setIsMultiCategoryMode(nextMode);
+                                    if (!nextMode && activeCategories.length > 1) {
+                                        handleCategoryToggle(activeCategories[0]);
+                                    }
+                                }}
+                                className={`sm:hidden normal-case tracking-normal flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1 cursor-pointer ${
+                                    isMultiCategoryMode
+                                        ? 'bg-pink-50 border-luvin-pink text-luvin-pink shadow-sm'
+                                        : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                                }`}
+                                title="Cho phép chọn cùng lúc 2 hoặc nhiều dịp"
+                            >
+                                <span>{isMultiCategoryMode ? '✓ Chọn nhiều dịp' : '➕ Chọn nhiều dịp'}</span>
+                            </button>
+                    )}
                     {/* Price Range */}
                     <div className="flex items-center gap-2 bg-gray-50 p-1 rounded-xl border border-gray-100">
                          <span className="pl-2 opacity-50">{t('collection.budget')}</span>
@@ -2397,7 +2457,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 
                                 <div className="absolute top-2 left-2 right-2 flex flex-col gap-1.5 pointer-events-none">
                                     <div className="flex flex-wrap gap-1">
-                                        {!!(template.isHot || ordersCount > 20) && (
+                                        {hotTemplateIds.has(template.id) && (
                                             <div className="bg-orange-500 text-white px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-tight shadow-md flex items-center gap-1 animate-pulse">
                                                 🔥 {t('collection.hot')}
                                             </div>
