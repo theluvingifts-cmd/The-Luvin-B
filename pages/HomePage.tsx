@@ -60,6 +60,16 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
     templates?.filter(t => t.productLine !== 'gallery').slice(0, 4) || COLLECTION_TEMPLATES.filter(t => t.productLine !== 'gallery').slice(0, 4)
   , [templates]);
 
+  // Các dịp có nhiều mẫu nhất đứng trước
+  const occasions = useMemo(() => {
+    const counts = new Map<string, number>();
+    (templates || []).forEach(item => {
+        const name = item.category?.trim();
+        if (name && (item.productLine || 'lego') === 'lego') counts.set(name, (counts.get(name) || 0) + 1);
+    });
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  }, [templates]);
+
   const galleryTemplates = useMemo(() => 
     templates?.filter(t => t.productLine === 'gallery').slice(0, 4) || COLLECTION_TEMPLATES.filter(t => t.productLine === 'gallery').slice(0, 4)
   , [templates]);
@@ -228,6 +238,26 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
         </div>
       </section>
 
+      {/* Chọn nhanh theo dịp */}
+      {occasions.length > 0 && (
+        <section className="bg-white pt-8 pb-2" aria-label={t('home.browse_by_occasion')}>
+            <div className="container mx-auto px-6">
+                <h2 className="text-center text-sm font-bold text-gray-900 mb-4">{t('home.browse_by_occasion')}</h2>
+                <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1 md:flex-wrap md:justify-center">
+                    {occasions.map(name => (
+                        <button
+                            key={name}
+                            onClick={() => { navigate(`/collection/lego/${slugify(name)}`); window.scrollTo(0, 0); }}
+                            className="flex-shrink-0 px-4 py-2.5 rounded-full border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:border-luvin-pink hover:text-luvin-pink transition-colors"
+                        >
+                            {name}
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </section>
+      )}
+
       {/* Trust Bar Section - CẬP NHẬT: Thông tin xử lý đơn hàng chính xác */}
       <section className="bg-white py-12 border-b border-gray-50">
           <div className="container mx-auto px-6">
@@ -244,6 +274,47 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
                           <p className="text-[10px] text-gray-400 font-bold leading-tight max-w-[120px] mx-auto uppercase">{feature.desc}</p>
                       </div>
                   ))}
+              </div>
+          </div>
+      </section>
+
+      {/* Featured Collection Section (Lego) */}
+      <section className="py-24 bg-gray-50">
+          <div className="container mx-auto px-6">
+              <div className="text-center mb-16">
+                  <h2 className="font-heading text-4xl font-bold text-gray-900 mb-4">{t('home.featured_collection')} (LEGO)</h2>
+                  <p className="text-gray-500 min-h-6">{totalOrders > 0 && t('home.orders_count').replace('{count}', totalOrders.toString())}</p>
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                  {legoTemplates.map((item, index) => (
+                      <motion.div 
+                        key={item.id || index} 
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, margin: "-50px" }}
+                        transition={{ duration: 0.5, delay: index * 0.1 }}
+                        className="group flex flex-col bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100 cursor-pointer" 
+                        onClick={() => {
+                            const categorySlug = slugify(item.category || 'all');
+                            const productLine = item.productLine || 'lego';
+                            navigate(`/collection/${productLine}/${categorySlug}/${item.id}`);
+                        }}
+                      >
+                          <div className="relative aspect-[3/4] overflow-hidden bg-gray-50">
+                              <FadeInImage src={item.imageUrl} alt={item.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                              <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-2 py-0.5 rounded-full text-[8px] font-black text-primary uppercase shadow-sm">✨ {t('common.customize')}</div>
+                          </div>
+                          <div className="p-4 flex flex-col flex-grow text-center">
+                              <h3 className="font-bold text-sm text-gray-800 group-hover:text-primary transition-colors line-clamp-1 mb-2">{item.name}</h3>
+                              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-auto">{t('home.unique_design')}</p>
+                          </div>
+                      </motion.div>
+                  ))}
+              </div>
+
+              <div className="text-center mt-16">
+                  <button onClick={() => navigate('/collection/lego/all')} className="px-12 py-4 border-2 border-gray-900 rounded-full text-xs font-black uppercase tracking-widest text-gray-900 hover:bg-gray-900 hover:text-white transition-all shadow-md">{t('home.view_all_collection')}</button>
               </div>
           </div>
       </section>
@@ -333,47 +404,6 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
             </div>
         </section>
       )}
-
-      {/* Featured Collection Section (Lego) */}
-      <section className="py-24 bg-gray-50">
-          <div className="container mx-auto px-6">
-              <div className="text-center mb-16">
-                  <h2 className="font-heading text-4xl font-bold text-gray-900 mb-4">{t('home.featured_collection')} (LEGO)</h2>
-                  <p className="text-gray-500">{t('home.orders_count').replace('{count}', (totalOrders || '1.500').toString())}</p>
-              </div>
-
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                  {legoTemplates.map((item, index) => (
-                      <motion.div 
-                        key={item.id || index} 
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, margin: "-50px" }}
-                        transition={{ duration: 0.5, delay: index * 0.1 }}
-                        className="group flex flex-col bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100 cursor-pointer" 
-                        onClick={() => {
-                            const categorySlug = slugify(item.category || 'all');
-                            const productLine = item.productLine || 'lego';
-                            navigate(`/collection/${productLine}/${categorySlug}/${item.id}`);
-                        }}
-                      >
-                          <div className="relative aspect-[3/4] overflow-hidden bg-gray-50">
-                              <FadeInImage src={item.imageUrl} alt={item.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                              <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-2 py-0.5 rounded-full text-[8px] font-black text-primary uppercase shadow-sm">✨ {t('common.customize')}</div>
-                          </div>
-                          <div className="p-4 flex flex-col flex-grow text-center">
-                              <h3 className="font-bold text-sm text-gray-800 group-hover:text-primary transition-colors line-clamp-1 mb-2">{item.name}</h3>
-                              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-auto">{t('home.unique_design')}</p>
-                          </div>
-                      </motion.div>
-                  ))}
-              </div>
-
-              <div className="text-center mt-16">
-                  <button onClick={() => navigate('/collection/lego/all')} className="px-12 py-4 border-2 border-gray-900 rounded-full text-xs font-black uppercase tracking-widest text-gray-900 hover:bg-gray-900 hover:text-white transition-all shadow-md">{t('home.view_all_collection')}</button>
-              </div>
-          </div>
-      </section>
 
       {/* Feedbacks Section */}
       <section className="py-24 bg-white border-t border-gray-100 overflow-hidden">

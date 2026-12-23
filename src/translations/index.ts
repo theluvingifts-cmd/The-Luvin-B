@@ -390,6 +390,7 @@ export const translations: any = {
         home: {
             start_design: "Bắt đầu thiết kế",
             view_templates: "Xem mẫu",
+            browse_by_occasion: "Bạn tặng nhân dịp nào?",
             read_more: "Đọc thêm về chúng tôi",
             featured_collection: "Bộ sưu tập nổi bật",
             orders_count: "Đã có hơn {count} lượt đặt hàng trên toàn hệ thống",
@@ -1175,6 +1176,7 @@ export const translations: any = {
             single_part: "Single part",
         },
         home: {
+            browse_by_occasion: "What are you celebrating?",
             start_design: "Start Designing",
             view_templates: "View Templates",
             read_more: "Read more about us",
