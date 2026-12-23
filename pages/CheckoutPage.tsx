@@ -9,7 +9,6 @@ import { validateVoucher, incrementVoucherUsage } from '../services/voucherServi
 import { getOrdersByPhone, getOrderById, getOrdersByReferralCode } from '../services/orderService'; 
 import { getStoreConfig, StoreConfig } from '../services/configService';
 import { trackFunnelStep } from '../services/analyticsService';
-import { resolveProductIdentity } from '../utils/productIdentity';
 import { useLanguage } from '../src/contexts/LanguageContext';
 import { getCollaboratorByReferralCode } from '../services/shareService';
 import { CharacterPreview } from '../components/shared/CharacterPreview';
@@ -204,8 +203,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
   }, [manualReferralCode, phone]);
 
   const subtotal = useMemo(() => {
-      return cartItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates, undefined, storeConfig).totalPrice * (item.quantity || 1), 0);
-  }, [cartItems, allParts, templates, frames, storeConfig]);
+      return cartItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates).totalPrice * (item.quantity || 1), 0);
+  }, [cartItems, allParts, templates, frames]);
 
   const totalQuantity = useMemo(() => cartItems.reduce((total, item) => total + (item.quantity || 1), 0), [cartItems]);
 
@@ -219,10 +218,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
 
   const hasCustomPrint = useMemo(() => {
     return cartItems.some(item => {
-      const { priceBreakdown } = calculatePrice(item, allParts, frames, templates, undefined, storeConfig);
+      const { priceBreakdown } = calculatePrice(item, allParts, frames, templates);
       return priceBreakdown.some(pb => pb.label.includes('In mặt riêng') || pb.label.includes(t('studio.custom_print')));
     });
-  }, [cartItems, allParts, t, templates, frames, storeConfig]);
+  }, [cartItems, allParts, t, templates, frames]);
 
   let calculatedShippingFee = SHIPPING_FEES[shippingOption];
   const isFreeShippingEligible = subtotal >= FREE_SHIPPING_THRESHOLD;
@@ -464,7 +463,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
           },
           delivery: { date: initialOrder?.delivery.date || '', notes: finalNotes },
           items: cartItems.map(item => {
-            const { totalPrice: itemPrice } = calculatePrice(item, allParts, frames, templates, undefined, storeConfig);
+            const { totalPrice: itemPrice } = calculatePrice(item, allParts, frames, templates);
             return { ...item, price: itemPrice };
           }),
           addGiftBox: !storeConfig?.giftBoxOutOfStock && addGiftBox,
@@ -918,8 +917,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
 
               <div className="space-y-4 max-h-[450px] overflow-y-auto pr-2 custom-scrollbar">
                 {cartItems.map((item, index) => {
-                  const identity = resolveProductIdentity(item, templates);
-                  const { totalPrice } = calculatePrice(item, allParts, frames, templates, undefined, storeConfig);
+                  const { totalPrice } = calculatePrice(item, allParts, frames, templates);
                   const quantity = item.quantity || 1;
                   const frameName = (frames.find(f => f.id === item.frameId) || frames[0] || FRAME_OPTIONS[0]).name;
 
@@ -941,7 +939,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ cartItems, allParts,
                             </div>
                             <div className="flex flex-col min-w-0 gap-0.5">
                                 <div className="flex items-center gap-2">
-                                    <span className="font-bold text-gray-800 text-[13px] sm:text-sm truncate">#{index + 1} {identity.name || t(identity.gallery ? 'cart.custom_gallery_frame' : 'checkout.custom_frame')}</span>
+                                    <span className="font-bold text-gray-800 text-[13px] sm:text-sm truncate">#{index + 1} {t('checkout.custom_frame')}</span>
                                     {item.galleryOptions?.assembly && (
                                         <span className={`text-[8px] px-1.5 py-0.5 rounded font-black uppercase tracking-tighter ${item.galleryOptions.assembly === 'pre-assembled' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                                             {item.galleryOptions.assembly === 'pre-assembled' ? t('checkout.assembly_pre_short') : t('checkout.assembly_diy_short')}

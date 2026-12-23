@@ -38,13 +38,12 @@ export const translations: any = {
             close: "Đóng",
             editing: "Đang chỉnh sửa",
             required: "bắt buộc",
-            days: "ngày",
-            free: "Miễn phí", new: "Mới", subtotal: "Tạm tính"
+            days: "ngày"
         },
         collection: {
             title: "Bộ sưu tập",
             subtitle: "Luvin",
-            search_placeholder: "Tìm tên, mã hoặc link mẫu...",
+            search_placeholder: "Tìm kiếm mẫu thiết kế...",
             no_results: "Không tìm thấy mẫu nào",
             view_all: "Xem tất cả",
             customizable: "100% Tùy chỉnh",
@@ -55,7 +54,6 @@ export const translations: any = {
             characters_count: "NV",
             select_template: "Chọn mẫu này",
             need_advice: "Cần tư vấn mẫu này",
-            product_information: "Thông tin sản phẩm", sample_code: "Mã mẫu", consult_hint: "Sao chép thông tin rồi gửi trong cuộc chat hiện tại, hoặc chọn kênh nhắn tin của shop.", consult_copy: "Sao chép thông tin mẫu", consult_copied: "Đã sao chép", gift_wrap_optional: "Gói quà tùy chọn tại thanh toán", search_charms: "Tìm phụ kiện..." ,
             advice: "Tư vấn",
             quick_customize_title: "Lướt xuống để tùy chỉnh mẫu",
             select_charms: "Chọn Charm Trang Trí",
@@ -98,7 +96,6 @@ export const translations: any = {
             view_example: "Xem ảnh ví dụ"
         },
         studio: {
-            remove_char: "Xóa nhân vật",
             tools: {
                 templates: "Mẫu",
                 background: "Nền",
@@ -355,7 +352,6 @@ export const translations: any = {
             add_more_for_freeship: "Thêm <strong>{amount}</strong> để được <strong>Free Ship</strong>",
             freeship_reached: "✨ Bạn đã được Miễn phí vận chuyển!",
             custom_lego_frame: "Khung LEGO tùy chỉnh",
-            custom_gallery_frame: "Khung Gallery / Museum Box tùy chỉnh",
             edit: "Sửa",
             update: "Cập nhật giỏ hàng",
             update_and_checkout: "Cập nhật & Thanh toán",
@@ -796,13 +792,12 @@ export const translations: any = {
             close: "Close",
             editing: "Editing",
             required: "required",
-            days: "days",
-            free: "Free", new: "New", subtotal: "Subtotal"
+            days: "days"
         },
         collection: {
             title: "Our",
             subtitle: "Collection",
-            search_placeholder: "Search name, code or sample link...",
+            search_placeholder: "Search templates...",
             no_results: "No templates found",
             view_all: "View all",
             customizable: "100% Customizable",
@@ -813,7 +808,6 @@ export const translations: any = {
             characters_count: "Figures",
             select_template: "Select this template",
             need_advice: "Need advice",
-            product_information: "Product information", sample_code: "Sample code", consult_hint: "Copy these details into your current chat, or choose a shop contact channel.", consult_copy: "Copy sample details", consult_copied: "Copied", gift_wrap_optional: "Optional gift wrapping at checkout", search_charms: "Search charms...",
             advice: "Advice",
             quick_customize_title: "Quick Customize Template",
             select_charms: "Select Decorative Charms",
@@ -856,7 +850,6 @@ export const translations: any = {
             view_example: "View example"
         },
         studio: {
-            remove_char: "Remove character",
             tools: {
                 templates: "Templates",
                 background: "Background",
@@ -1106,7 +1099,6 @@ export const translations: any = {
             add_more_for_freeship: "Add <strong>{amount}</strong> for <strong>Free Shipping</strong>",
             freeship_reached: "✨ Youve got Free Shipping!",
             custom_lego_frame: "Custom LEGO Frame",
-            custom_gallery_frame: "Custom Gallery / Museum Box",
             edit: "Edit",
             update: "Update Cart",
             update_and_checkout: "Update & Checkout",
