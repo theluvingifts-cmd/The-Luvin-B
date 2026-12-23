@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { COLLECTION_TEMPLATES } from '../constants';
 import { calculatePrice, formatCurrency, CHARACTER_BASE_PRICE, getEffectivePrice, isPartOutOfStock, getPartImageUrl } from '../utils/pricing';
 import { slugify, getGalleryCounts, safeClone } from '../utils/helpers';
+import { findConceptIndex, getOrderPreviewImage } from '../utils/concept';
 import { SmartImage } from '../components/shared/SmartImage';
 import { useLanguage } from '../src/contexts/LanguageContext';
 import { CharacterPreview } from '../components/shared/CharacterPreview';
@@ -185,8 +186,10 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 // If we're editing a cart item, use initialConfig
                 if (editingCartIndex !== null && editingCartIndex !== undefined && initialConfig && initialConfig.templateId === urlTemplateId) {
                     setCustomConfig(initialConfig);
+                    setSelectedConceptIndex(Math.max(0, findConceptIndex(template, initialConfig)));
                     setOrderNote(initialConfig.customFormData?.order_note || '');
                 } else {
+                    setSelectedConceptIndex(0);
                     const fixedConfig = fixOutOfStockParts(template.config, allParts);
                     const isGallery = template.productLine === 'gallery';
                     const counts = isGallery ? getGalleryCounts(fixedConfig, template) : { photoFrameCount: 0, lightCount: 0 };
@@ -402,6 +405,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         const categorySlug = slugify(template.category || 'all');
         navigate(`/collection/${activeProductLine}/${categorySlug}/${template.id}`, { replace: true });
         setSelectedTemplate(template);
+        setSelectedConceptIndex(0);
         const fixedConfig = fixOutOfStockParts(template.config, allParts);
         const isGallery = template.productLine === 'gallery';
         const counts = isGallery ? getGalleryCounts(fixedConfig, template) : { photoFrameCount: 0, lightCount: 0 };
@@ -578,7 +582,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 lightCount: counts.lightCount,
                 assembly: customConfig.galleryOptions?.assembly || selectedTemplate?.galleryOptions?.assembly || 'diy'
             } : undefined,
-            previewImageUrl: selectedTemplate?.imageUrl,
+            previewImageUrl: getOrderPreviewImage(selectedTemplate, customConfig),
             customFormData: {
                 ...(customConfig.customFormData || {}),
                 order_note: orderNote,
@@ -622,7 +626,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 lightCount: counts.lightCount,
                 assembly: customConfig.galleryOptions?.assembly || selectedTemplate?.galleryOptions?.assembly || 'diy'
             } : undefined,
-            previewImageUrl: selectedTemplate?.imageUrl,
+            previewImageUrl: getOrderPreviewImage(selectedTemplate, customConfig),
             customFormData: {
                 ...(customConfig.customFormData || {}),
                 order_note: orderNote,
@@ -2153,7 +2157,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             </button>
                         </div>
                         <button 
-                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, selectedTemplate.imageUrl)}
+                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, activePreviewImage)}
                             className="w-full py-3 bg-blue-50 text-blue-600 rounded-2xl text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-2"
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
