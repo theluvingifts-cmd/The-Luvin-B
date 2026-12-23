@@ -1206,16 +1206,6 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                     >
                         {/* Preview Image with Scroll Hint (Mobile Only) */}
                         <div className="aspect-[4/5] rounded-3xl overflow-hidden bg-gray-100 shadow-inner relative group flex items-center justify-center lg:hidden">
-                            {/* Overlay Note: Important Note about background customization */}
-                            <div className="absolute top-3 inset-x-3 bg-white/90 backdrop-blur-md border border-blue-100 rounded-2xl p-2.5 shadow-xl shadow-blue-900/10 z-[30] flex items-start gap-2.5 pointer-events-none animate-in fade-in slide-in-from-top-4 duration-700 delay-300">
-                                <div className="w-5 h-5 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0 text-blue-600 shadow-inner">
-                                    <span className="text-[10px]">💡</span>
-                                </div>
-                                <p className="text-[9px] font-black leading-relaxed text-blue-900/80 italic select-none pr-1">
-                                    {selectedTemplate.productLine === 'gallery' ? t('collection.gallery_demo_note') : t('collection.background_demo_note')}
-                                </p>
-                            </div>
-                            
                             {selectedTemplate.isSimple ? (
                                 <div className="relative w-full h-full p-4 sm:p-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 content-center">
                                     {(Array.isArray(customConfig.characters) ? customConfig.characters : []).length === 0 && (Array.isArray(customConfig.draggableItems) ? customConfig.draggableItems : []).length === 0 && (
@@ -1248,22 +1238,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none"></div>
                                     
-                                    {/* Mobile Toggle Instructions */}
+                                    {/* Scroll hint (tablet) */}
                                     <div className="absolute bottom-6 inset-x-0 px-6 flex flex-col items-center gap-3">
-                                        <button 
-                                            onClick={() => {
-                                                const nextState = !isCustomizing;
-                                                setIsCustomizing(nextState);
-                                                if (nextState) {
-                                                    setTimeout(() => scrollToCustomize(), 100);
-                                                }
-                                            }}
-                                            className={`w-full py-4.5 rounded-3xl text-[11px] font-black uppercase tracking-[0.2em] shadow-2xl shadow-black/30 flex items-center justify-center gap-3 transition-all active:scale-95 sm:hidden border border-white/10 ${isCustomizing ? 'bg-primary text-white' : 'bg-gray-900 text-white'}`}
-                                        >
-                                            <span className={`animate-pulse ${isCustomizing ? 'text-white' : 'text-primary'}`}>✨</span> 
-                                            {isCustomizing ? (t('collection.customizing') || 'ĐANG TÙY CHỈNH') : (t('collection.edit_template') || 'BẤM ĐỂ CHỈNH MẪU')}
-                                            <svg className={`w-3.5 h-3.5 transition-transform duration-300 ${isCustomizing ? 'rotate-180' : 'animate-bounce'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
-                                        </button>
                                         {!isCustomizing && (
                                             <div className="hidden sm:flex items-center gap-3 px-6 py-2.5 bg-black/60 backdrop-blur-xl rounded-full border border-white/20 shadow-2xl">
                                                 <div className="flex items-center justify-center">
@@ -1278,6 +1254,16 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     </div>
                                 </>
                             )}
+                        </div>
+
+                        {/* Ghi chú để dưới ảnh, không che mẫu */}
+                        <div className="lg:hidden bg-blue-50/60 border border-blue-100 rounded-2xl p-2.5 flex items-start gap-2.5">
+                            <div className="w-5 h-5 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0 text-blue-600 shadow-inner">
+                                <span className="text-[10px]">💡</span>
+                            </div>
+                            <p className="text-[11px] font-semibold leading-relaxed text-blue-900/80">
+                                {selectedTemplate.productLine === 'gallery' ? t('collection.gallery_demo_note') : t('collection.background_demo_note')}
+                            </p>
                         </div>
 
                         {/* Frame Size Selection - Requested Feature */}
@@ -2149,7 +2135,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                     <div className="px-4 py-4 sm:px-6 sm:py-5 border-t border-gray-100 bg-white space-y-3 shadow-[0_-10px_20px_rgba(0,0,0,0.02)]">
                         <div className="flex justify-between items-end">
                             <div>
-                                <span className="text-[8px] text-gray-400 font-black uppercase tracking-widest block mb-0.5">{t('common.subtotal') || 'Tổng cộng'}</span>
+                                <span className="text-[11px] text-gray-500 font-bold block mb-0.5">{t('common.subtotal') || 'Tổng cộng'}</span>
                                 <div className="flex items-baseline gap-2">
                                     <span className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 leading-none">{formatCurrency(currentPrice)}</span>
                                     {originalPrice > currentPrice && (
@@ -2180,7 +2166,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                         {!PURCHASING_ENABLED && (
                             <button
                                 onClick={handleCustomizeInStudio}
-                                className="w-full py-3 bg-gray-900 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest border border-gray-900 hover:bg-primary hover:border-primary transition-all flex items-center justify-center gap-2"
+                                className="w-full px-2 py-3.5 bg-white text-gray-900 rounded-2xl text-xs sm:text-sm font-bold border-2 border-gray-200 hover:border-gray-900 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828 8 17l1.172-3.828z M5 21h14" />
@@ -2190,7 +2176,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                         )}
                         <button 
                             onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, selectedTemplate.imageUrl)}
-                            className="w-full py-3 bg-blue-50 text-blue-600 rounded-2xl text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-2"
+                            className={`w-full transition-all flex items-center justify-center gap-2 rounded-2xl ${PURCHASING_ENABLED
+                                ? 'py-3 bg-blue-50 text-blue-600 text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100'
+                                : 'px-2 py-3.5 bg-blue-600 text-white text-xs sm:text-sm font-bold border-2 border-blue-600 shadow-lg shadow-blue-600/20 hover:bg-blue-700 hover:border-blue-700 active:scale-[0.98]'}`}
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
