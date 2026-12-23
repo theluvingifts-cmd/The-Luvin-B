@@ -5,6 +5,7 @@ import { calculatePrice, formatCurrency, FREE_SHIPPING_THRESHOLD } from '../util
 import { getGalleryCounts } from '../utils/helpers';
 import { FRAME_OPTIONS } from '../constants';
 import { ZoomIcon } from './ZoomIcon';
+import { resolveProductIdentity } from '../utils/productIdentity';
 import { useLanguage } from '../src/contexts/LanguageContext';
 
 interface CartPanelProps {
@@ -19,16 +20,17 @@ interface CartPanelProps {
   onZoomImage: (url: string) => void;
   templates: CollectionTemplate[];
   frames: FrameOption[];
+  storeConfig?: { museumSurcharge?: number };
 }
 
-export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems, onRemoveItem, onEditItem, allParts, navigateTo, onUpdateQuantity, onZoomImage, templates, frames }) => {
+export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems, onRemoveItem, onEditItem, allParts, navigateTo, onUpdateQuantity, onZoomImage, templates, frames, storeConfig }) => {
   const { t } = useLanguage();
-  const subtotal = cartItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates).totalPrice * (item.quantity || 1), 0);
+  const subtotal = cartItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates, undefined, storeConfig).totalPrice * (item.quantity || 1), 0);
   const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
   const percentage = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
 
   const hasCustomPrint = cartItems.some(item => {
-    const { priceBreakdown } = calculatePrice(item, allParts, frames, templates);
+    const { priceBreakdown } = calculatePrice(item, allParts, frames, templates, undefined, storeConfig);
     return priceBreakdown.some(pb => pb.label.includes('In mặt riêng') || pb.label.includes(t('studio.custom_print')));
   });
 
@@ -79,7 +81,8 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
         ) : (
           <div className="flex-grow overflow-y-auto p-4 space-y-4 custom-scrollbar">
             {cartItems.map((item, index) => {
-              const { totalPrice } = calculatePrice(item, allParts, frames, templates);
+                const identity = resolveProductIdentity(item, templates);
+              const { totalPrice } = calculatePrice(item, allParts, frames, templates, undefined, storeConfig);
               const frame = frames.find(f => f.id === item.frameId) || frames[0] || FRAME_OPTIONS[0];
               const quantity = item.quantity || 1;
 
@@ -109,7 +112,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ isOpen, onClose, cartItems
                     <h3 className="text-xs sm:text-sm font-bold text-gray-800 truncate">
                       {item.frameId === 'accessory-only' 
                         ? (item.draggableItems && item.draggableItems[0] ? (allParts[item.draggableItems[0].partId]?.name || 'Linh kiện lẻ') : 'Linh kiện lẻ') 
-                        : t('cart.custom_lego_frame')}
+                        : (identity.name || t(identity.gallery ? 'cart.custom_gallery_frame' : 'cart.custom_lego_frame'))}
                     </h3>
                     <p className="text-[10px] sm:text-xs text-gray-500 truncate mb-1">
                       {item.frameId === 'accessory-only' ? 'Mua lẻ phụ kiện / dịch vụ thêm' : frame.name}

@@ -5,6 +5,7 @@ import { calculatePrice, formatCurrency } from '../utils/pricing';
 import { getGalleryCounts } from '../utils/helpers';
 import { FRAME_OPTIONS } from '../constants';
 import { ZoomIcon } from '../components/ZoomIcon';
+import { resolveProductIdentity } from '../utils/productIdentity';
 import { useLanguage } from '../src/contexts/LanguageContext';
 import { CharacterPreview } from '../components/shared/CharacterPreview';
 
@@ -19,11 +20,12 @@ interface CartPageProps {
     isEditingOrder?: boolean;
     templates: CollectionTemplate[];
     frames: FrameOption[];
+  storeConfig?: { museumSurcharge?: number };
 }
 
-export const CartPage: React.FC<CartPageProps> = ({ cartItems, onRemoveItem, onEditItem, allParts, navigateTo, onUpdateQuantity, onZoomImage, isEditingOrder, templates, frames }) => {
+export const CartPage: React.FC<CartPageProps> = ({ cartItems, onRemoveItem, onEditItem, allParts, navigateTo, onUpdateQuantity, onZoomImage, isEditingOrder, templates, frames, storeConfig }) => {
     const { t } = useLanguage();
-    const totalCartPrice = cartItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates).totalPrice * (item.quantity || 1), 0);
+    const totalCartPrice = cartItems.reduce((total, item) => total + calculatePrice(item, allParts, frames, templates, undefined, storeConfig).totalPrice * (item.quantity || 1), 0);
 
     return (
         <div className="container mx-auto px-4 sm:px-6 py-8">
@@ -34,7 +36,8 @@ export const CartPage: React.FC<CartPageProps> = ({ cartItems, onRemoveItem, onE
                 <div className="max-w-4xl mx-auto">
                     <div className="space-y-6">
                         {cartItems.map((item, index) => {
-                            const { totalPrice } = calculatePrice(item, allParts, frames, templates);
+                            const identity = resolveProductIdentity(item, templates);
+                            const { totalPrice } = calculatePrice(item, allParts, frames, templates, undefined, storeConfig);
                             const frame = frames.find(f => f.id === item.frameId) || frames[0] || FRAME_OPTIONS[0];
                             const quantity = item.quantity || 1;
                             
@@ -64,7 +67,7 @@ export const CartPage: React.FC<CartPageProps> = ({ cartItems, onRemoveItem, onE
                                         <h3 className="font-bold text-lg font-body text-luvin-pink">
                                             {item.frameId === 'accessory-only' 
                                                 ? (item.draggableItems && item.draggableItems[0] ? (allParts[item.draggableItems[0].partId]?.name || t('cart.single_part')) : t('cart.single_part')) 
-                                                : t('order_lookup.frame_lego', { name: frame.name })}
+                                                : (identity.name || (identity.gallery ? t('cart.custom_gallery_frame') : t('order_lookup.frame_lego', { name: frame.name })))}
                                         </h3>
                                         <p className="text-sm text-gray-600">{t('common.price')}: {formatCurrency(totalPrice)}</p>
                                         <p className="text-sm text-gray-600">

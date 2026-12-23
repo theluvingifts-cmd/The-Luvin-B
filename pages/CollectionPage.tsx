@@ -6,6 +6,7 @@ import { Scissors } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { COLLECTION_TEMPLATES } from '../constants';
 import { calculatePrice, formatCurrency, CHARACTER_BASE_PRICE, getEffectivePrice, isPartOutOfStock, getPartImageUrl } from '../utils/pricing';
+import { matchesSampleSearch } from '../utils/productIdentity';
 import { slugify, getGalleryCounts, safeClone } from '../utils/helpers';
 import { SmartImage } from '../components/shared/SmartImage';
 import { useLanguage } from '../src/contexts/LanguageContext';
@@ -133,6 +134,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
     }, [propTemplates]);
     
     const [searchTerm, setSearchTerm] = useState('');
+    const [consultInfo, setConsultInfo] = useState<string | null>(null);
+    const [consultCopied, setConsultCopied] = useState(false);
     const [activeCategories, setActiveCategories] = useState<string[]>([t('common.all')]);
     const [isMultiCategoryMode, setIsMultiCategoryMode] = useState(false);
     const [selectedTemplate, setSelectedTemplate] = useState<CollectionTemplate | null>(null);
@@ -312,7 +315,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
     const filteredTemplates = useMemo(() => {
         let result = displayTemplates.filter(template => {
             const matchesLine = (template.productLine || 'lego') === activeProductLine;
-            const matchesSearch = template.name.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesSearch = matchesSampleSearch(template, searchTerm);
             const matchesCategory = activeCategories.length === 0 || 
                                     activeCategories.includes(t('common.all')) || 
                                     (template.category && activeCategories.includes(template.category));
@@ -654,54 +657,35 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
             return { currentPrice: current, originalPrice: selectedTemplate.price };
         }
 
-        const { totalPrice, priceBreakdown } = calculatePrice(customConfig, allParts, frames, displayTemplates, selectedTemplate.id);
+        const { totalPrice, priceBreakdown } = calculatePrice(customConfig, allParts, frames, displayTemplates, selectedTemplate.id, storeConfig);
         const originalPrice = priceBreakdown.reduce((sum, item) => sum + (item.originalValue ?? item.value), 0);
         return { currentPrice: totalPrice, originalPrice };
-    }, [customConfig, selectedTemplate, allParts, frames, displayTemplates, isLoadingParts]);
+    }, [customConfig, selectedTemplate, allParts, frames, displayTemplates, isLoadingParts, storeConfig]);
 
-    const handleContactZalo = (templateName: string, price: number, imageUrl: string) => {
-        let fullImageUrl = imageUrl;
-        if (imageUrl && !imageUrl.startsWith('http')) {
-            const origin = window.location.origin;
-            const path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`;
-            fullImageUrl = origin + path;
-        }
-        const message = `${t('collection.zalo_message_prefix')}${templateName}\n- ${t('studio.price')}: ${formatCurrency(price)}\n- ${t('collection.sample_image')}${fullImageUrl}`;
-        
-        const openZalo = () => {
-            const zaloUrl = `https://zalo.me/0964393115`;
-            window.open(zaloUrl, '_blank');
-        };
+    const handleConsult = (template: CollectionTemplate, price: number, assembly?: string) => {
+        const url = new URL(`/collection/${template.productLine || activeProductLine}/${slugify(template.category || 'all')}/${encodeURIComponent(template.id)}`, window.location.origin);
+        const entry = [
+            `${t('collection.zalo_message_prefix')}${template.name}`,
+            `${t('collection.sample_code')}: ${template.id}`,
+            `${t('studio.price')}: ${formatCurrency(price)}`,
+            ...(assembly ? [t(assembly === 'pre-assembled' ? 'checkout.assembly_pre_short' : 'checkout.assembly_diy_short')] : []),
+            url.href,
+        ];
+        setConsultInfo(entry.join('\n'));
+        setConsultCopied(false);
+    };
 
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(message)
-                .then(() => {
-                    alert(t('collection.zalo_copy_success'));
-                    openZalo();
-                })
-                .catch(() => {
-                    // Fallback to manual prompt if clipboard fails
-                    const textArea = document.createElement("textarea");
-                    textArea.value = message;
-                    textArea.style.position = "fixed";
-                    textArea.style.left = "-9999px";
-                    textArea.style.top = "0";
-                    document.body.appendChild(textArea);
-                    textArea.focus();
-                    textArea.select();
-                    try {
-                        document.execCommand('copy');
-                        alert(t('collection.zalo_copy_success'));
-                        openZalo();
-                    } catch (err) {
-                        openZalo();
-                        alert(t('collection.zalo_copy_error').replace('{name}', templateName));
-                    }
-                    document.body.removeChild(textArea);
-                });
-        } else {
-            openZalo();
-            alert(t('collection.zalo_fallback').replace('{name}', templateName));
+    const copyConsult = async () => {
+        if (!consultInfo) return;
+        try {
+            await navigator.clipboard.writeText(consultInfo);
+            setConsultCopied(true);
+        } catch {
+            // Text remains visible/selectable: never report success unless verified.
+            const input = document.getElementById('consult-summary') as HTMLTextAreaElement | null;
+            input?.focus();
+            input?.select();
+            setConsultCopied(false);
         }
     };
 
@@ -980,6 +964,24 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
     return ( 
       <div className="min-h-screen bg-[#f1f3f5] pb-20 font-body text-site-text relative">
+        {consultInfo && (
+            <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black/60" onClick={() => setConsultInfo(null)}>
+                <section role="dialog" aria-modal="true" aria-label={t('collection.need_advice')} className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl space-y-4" onClick={e => e.stopPropagation()}>
+                    <div className="flex justify-between items-center gap-2">
+                        <h2 className="font-bold text-lg text-gray-900">{t('collection.need_advice')}</h2>
+                        <button className="p-2 rounded-lg bg-gray-100" onClick={() => setConsultInfo(null)} aria-label={t('common.close')}>✕</button>
+                    </div>
+                    <p className="text-sm text-gray-600">{t('collection.consult_hint')}</p>
+                    <textarea id="consult-summary" aria-label={t('collection.sample_code')} readOnly value={consultInfo} rows={5} className="w-full rounded-xl border border-gray-200 p-3 text-sm text-gray-800 resize-none" />
+                    <button className="w-full rounded-xl bg-gray-900 text-white p-3 font-semibold" onClick={copyConsult}>{t(consultCopied ? 'collection.consult_copied' : 'collection.consult_copy')}</button>
+                    <div className="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
+                        <a className="border rounded-xl py-3 text-blue-700 font-semibold" href="https://www.facebook.com/theluvin.vn" target="_blank" rel="noopener noreferrer">Facebook</a>
+                        <a className="border rounded-xl py-3 text-pink-700 font-semibold" href="https://www.instagram.com/theluvin.vn/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                        <a className="border rounded-xl py-3 text-blue-700 font-semibold" href="https://zalo.me/0964393115" target="_blank" rel="noopener noreferrer">Zalo</a>
+                    </div>
+                </section>
+            </div>
+        )}
         {/* Modal for Print Examples */}
         {showPrintExample && (
             <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={() => setShowPrintExample(null)}>
@@ -1340,23 +1342,12 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 <div className="w-7 h-7 rounded-xl bg-white flex items-center justify-center text-blue-500 shadow-sm border border-blue-100/50">
                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                                 </div>
-                                <h4 className="font-black text-[10px] text-blue-900 uppercase tracking-widest">{t('collection.product_includes') || 'Sản phẩm bao gồm:'}</h4>
+                                <h4 className="font-black text-[10px] text-blue-900 uppercase tracking-widest">{t('collection.product_information')}</h4>
                             </div>
                             <div className={`flex flex-wrap gap-2 ${selectedTemplate.productLine === 'gallery' ? 'justify-start' : 'justify-start'}`}>
-                                <div className="flex-1 min-w-[75px] sm:min-w-0 sm:flex-1 flex flex-col items-center p-1.5 bg-white rounded-2xl border border-blue-50/50 shadow-sm transition-all hover:scale-[1.02]">
-                                    <span className="text-base mb-0.5">🎁</span>
-                                    <span className="text-[8px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_box')}</span>
+                                <div className="flex-1 rounded-xl bg-white border border-blue-50 px-3 py-2 text-xs text-gray-700">
+                                    {t('collection.gift_wrap_optional')}
                                 </div>
-                                <div className="flex-1 min-w-[75px] sm:min-w-0 sm:flex-1 flex flex-col items-center p-1.5 bg-white rounded-2xl border border-blue-50/50 shadow-sm transition-all hover:scale-[1.02]">
-                                    <span className="text-base mb-0.5">🛍️</span>
-                                    <span className="text-[8px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_bag')}</span>
-                                </div>
-                                {!storeConfig?.cardOutOfStock && (
-                                    <div className="flex-1 min-w-[75px] sm:min-w-0 sm:flex-1 flex flex-col items-center p-1.5 bg-white rounded-2xl border border-blue-50/50 shadow-sm transition-all hover:scale-[1.02]">
-                                        <span className="text-base mb-0.5">✉️</span>
-                                        <span className="text-[8px] font-black text-blue-800 uppercase text-center leading-tight">{t('studio.include_card')}</span>
-                                    </div>
-                                )}
                                 {selectedTemplate.productLine === 'gallery' && (() => {
                                     const counts = getGalleryCounts(customConfig, selectedTemplate);
                                     return (
@@ -1405,9 +1396,6 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             </p>
                         </div>
 
-                        {/* Customization Sections - Hidden by default on mobile until 'Chỉnh mẫu' is clicked */}
-                        <div className={`${isCustomizing ? 'space-y-6 animate-fade-in' : 'hidden lg:block lg:space-y-6'}`}>
-                            
                             {/* Assembly Option for Museum/Gallery Frame */}
                             {selectedTemplate.productLine === 'gallery' && customConfig && (
                                 <div className="space-y-4">
@@ -1465,6 +1453,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     )}
                                 </div>
                             )}
+
+                        {/* Customization Sections - Hidden by default on mobile until 'Chỉnh mẫu' is clicked */}
+                        <div className={`${isCustomizing ? 'space-y-6 animate-fade-in' : 'hidden lg:block lg:space-y-6'}`}>
 
                             {/* Characters Section */}
                             {(selectedTemplate.isSimple || selectedTemplate.productLine === 'gallery' || groupedCharacters.length > 0) && (
@@ -2153,7 +2144,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             </button>
                         </div>
                         <button 
-                            onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, selectedTemplate.imageUrl)}
+                            onClick={() => handleConsult(selectedTemplate, currentPrice, customConfig?.galleryOptions?.assembly)}
                             className="w-full py-3 bg-blue-50 text-blue-600 rounded-2xl text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-2"
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2329,7 +2320,14 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
                   {filteredTemplates.map((template, index) => {
                     const hasParts = Object.keys(allParts).length > 0;
-                    const calculated = calculatePrice(template.config, allParts, frames, displayTemplates, template.id);
+                    const calculated = calculatePrice(template.config, allParts, frames, displayTemplates, template.id, storeConfig);
+                    const galleryQuotes = template.productLine === 'gallery' && hasParts && !isLoadingParts
+                        ? ['diy','pre-assembled'].map(assembly => calculatePrice({
+                            ...fixOutOfStockParts(template.config, allParts),
+                            productLine: 'gallery',
+                            galleryOptions: { ...getGalleryCounts(template.config, template), assembly: assembly as 'diy' | 'pre-assembled' },
+                        }, allParts, frames, displayTemplates, template.id, storeConfig).totalPrice)
+                        : null;
                     
                     let basePrice = (template.salePrice && template.salePrice < template.price ? template.salePrice : (template.price || 290000));
 
@@ -2406,8 +2404,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                      </div>
                                      <div className="h-3 w-px bg-gray-200 mx-1"></div>
                                      <div className="flex items-center gap-1 bg-blue-50 px-1.5 py-0.5 rounded-md border border-blue-100">
-                                         <span className="text-[8px] font-black text-blue-600 uppercase tracking-tighter whitespace-nowrap">
-                                             + {t('studio.include_box')}, {t('studio.include_bag')}{!storeConfig?.cardOutOfStock && `, ${t('studio.include_card')}`}
+                                         <span className="text-[8px] font-black text-blue-600 leading-tight">
+                                             {t('collection.gift_wrap_optional')}
                                          </span>
                                      </div>
                                 </div>
@@ -2416,10 +2414,13 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     <div className="flex justify-between items-end">
                                         <div>
                                             <span className="text-[8px] text-gray-400 font-black block uppercase mb-0.5 tracking-tighter">{t('collection.base_price') || 'Giá cơ bản'}</span>
-                                            <span className="text-sm sm:text-lg font-bold tracking-tight text-gray-900 leading-none">
-                                                {formatCurrency(totalPrice)}
-                                            </span>
-                                            {originalPrice > totalPrice && (
+                                            {galleryQuotes ? (
+                                                <div className="space-y-1 text-[11px] sm:text-xs text-gray-700">
+                                                    <div>{t('checkout.assembly_diy_short')}: <b>{formatCurrency(galleryQuotes[0])}</b></div>
+                                                    <div>{t('checkout.assembly_pre_short')}: <b>{formatCurrency(galleryQuotes[1])}</b></div>
+                                                </div>
+                                            ) : <span className="text-sm sm:text-lg font-bold tracking-tight text-gray-900 leading-none">{formatCurrency(totalPrice)}</span>}
+                                            {!galleryQuotes && originalPrice > totalPrice && (
                                                 <span className="text-[10px] sm:text-xs text-gray-400 line-through ml-1.5 font-bold">
                                                     {formatCurrency(originalPrice)}
                                                 </span>
@@ -2450,7 +2451,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                         <button 
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                handleContactZalo(template.name, totalPrice, template.imageUrl);
+                                                handleConsult(template, galleryQuotes?.[0] ?? totalPrice, template.productLine === 'gallery' ? 'diy' : undefined);
                                             }}
                                             className="px-3 py-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-1.5"
                                             title={t('collection.need_advice') || 'Cần tư vấn mẫu này'}
