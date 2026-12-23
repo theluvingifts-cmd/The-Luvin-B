@@ -2429,6 +2429,9 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                         ? calculated.priceBreakdown.reduce((sum, item) => sum + (item.originalValue ?? item.value), 0)
                         : (template.price || 290000);
                     const ordersCount = getDisplayOrderCount(template);
+                    const charmCount = (Array.isArray(template.config?.draggableItems) ? template.config.draggableItems : [])
+                        .filter(item => ['charm', 'accessory', 'pet', 'hat'].includes(item.type)).length
+                        + template.config.characters.reduce((sum, char) => sum + (char.hat ? 1 : 0) + (char.set ? 1 : 0), 0);
                     
                     return ( 
                         <motion.div 
@@ -2450,77 +2453,52 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 <div className="absolute top-2 left-2 right-2 flex flex-col gap-1.5 pointer-events-none">
                                     <div className="flex flex-wrap gap-1">
                                         {hotTemplateIds.has(template.id) && (
-                                            <div className="bg-orange-500 text-white px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-tight shadow-md flex items-center gap-1 animate-pulse">
+                                            <div className="bg-orange-500 text-white px-2 py-1 rounded-lg text-[10px] font-bold shadow-sm flex items-center gap-1">
                                                 🔥 {t('collection.hot')}
                                             </div>
                                         )}
                                         {!!template.isNew && (
-                                            <div className="bg-blue-600 text-white px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-tight shadow-md flex items-center gap-1">
+                                            <div className="bg-blue-600 text-white px-2 py-1 rounded-lg text-[10px] font-bold shadow-sm flex items-center gap-1">
                                                 ✨ {t('common.new')}
                                             </div>
                                         )}
                                         {!!(template.price && template.salePrice && template.salePrice < template.price) && (
-                                            <div className="bg-red-600 text-white px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-tight shadow-md">
+                                            <div className="bg-red-600 text-white px-2 py-1 rounded-lg text-[10px] font-bold shadow-sm">
                                                 OFF {Math.round((1 - template.salePrice / template.price) * 100)}%
                                             </div>
                                         )}
-                                    </div>
-                                    <div className="bg-white/95 backdrop-blur px-2 py-1 rounded-lg text-[8px] font-black text-primary uppercase tracking-tight shadow-sm border border-primary/10 w-fit">
-                                        🎨 {t('collection.customizable')}
                                     </div>
                                 </div>
                             </div>
 
                             {/* Info Section */}
                             <div className="p-3 sm:p-5 flex flex-col flex-grow">
-                                <h3 className="text-xs sm:text-base font-bold text-gray-900 mb-2 line-clamp-1">
+                                <h3 className="text-sm sm:text-base font-bold text-gray-900 line-clamp-1">
                                     {template.name}
                                 </h3>
-                                
-                                <div className="flex items-center gap-1.5 mb-4">
-                                     <div className="text-[10px] sm:text-[11px] text-gray-400 font-bold leading-tight">
-                                         {formatOrderNumber(ordersCount)} {t('collection.orders')}
-                                     </div>
-                                     <div className="h-3 w-px bg-gray-200 mx-1"></div>
-                                     <div className="flex items-center gap-1 bg-blue-50 px-1.5 py-0.5 rounded-md border border-blue-100">
-                                         <span className="text-[8px] font-black text-blue-600 uppercase tracking-tighter whitespace-nowrap">
-                                             + {t('studio.include_box')}, {t('studio.include_bag')}{!storeConfig?.cardOutOfStock && `, ${t('studio.include_card')}`}
-                                         </span>
-                                     </div>
-                                </div>
+                                <p className="mt-1 text-[11px] sm:text-xs text-gray-500 truncate">
+                                    {template.config.characters.length} {t('collection.characters_count')}{charmCount > 0 && ` · ${charmCount} Charm`}
+                                </p>
+                                <p className="mt-0.5 text-[11px] sm:text-xs text-gray-500 truncate">
+                                    {formatOrderNumber(ordersCount)} {t('collection.orders')}
+                                </p>
 
-                                <div className="mt-auto space-y-3">
-                                    <div className="flex justify-between items-end">
-                                        <div>
-                                            <span className="text-[8px] text-gray-400 font-black block uppercase mb-0.5 tracking-tighter">{t('collection.base_price') || 'Giá cơ bản'}</span>
-                                            <span className="text-sm sm:text-lg font-bold tracking-tight text-gray-900 leading-none">
-                                                {formatCurrency(totalPrice)}
-                                            </span>
-                                            {originalPrice > totalPrice && (
-                                                <span className="text-[10px] sm:text-xs text-gray-400 line-through ml-1.5 font-bold">
-                                                    {formatCurrency(originalPrice)}
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] font-bold text-gray-500 mb-0.5">
-                                            {template.config.characters.length} {t('collection.characters_count')}
-                                            {(() => {
-                                                const draggableCharms = (Array.isArray(template.config?.draggableItems) ? template.config.draggableItems : []).filter(item => 
-                                                    item.type === 'charm' || item.type === 'accessory' || item.type === 'pet' || item.type === 'hat'
-                                                ).length || 0;
-                                                const characterExtras = template.config.characters.reduce((acc, char) => {
-                                                    return acc + (char.hat ? 1 : 0) + (char.set ? 1 : 0);
-                                                }, 0);
-                                                const totalCharms = draggableCharms + characterExtras;
-                                                return totalCharms > 0 ? ` - ${totalCharms} Charm` : '';
-                                            })()}
-                                        </div>
+                                <div className="mt-auto pt-3">
+                                    <span className="text-[11px] text-gray-500 block">{t('collection.base_price')}</span>
+                                    <div className="flex flex-wrap items-baseline gap-x-1.5">
+                                        <span className="text-base sm:text-lg font-bold text-gray-900 whitespace-nowrap">{formatCurrency(totalPrice)}</span>
+                                        {originalPrice > totalPrice && (
+                                            <span className="text-[11px] sm:text-xs text-gray-400 line-through whitespace-nowrap">{formatCurrency(originalPrice)}</span>
+                                        )}
                                     </div>
-                                    
+                                    <p className="mt-1 mb-3 text-[11px] sm:text-xs text-blue-700 truncate">
+                                        + {t('studio.include_box')}, {t('studio.include_bag')}{!storeConfig?.cardOutOfStock && `, ${t('studio.include_card')}`}
+                                    </p>
+
                                     <div className="flex gap-2">
                                         <button 
                                             onClick={() => handleSelectTemplate(template)} 
-                                            className="flex-1 py-2.5 bg-gray-900 text-white rounded-xl text-[9px] sm:text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 hover:bg-primary transition-all active:scale-95 group/btn"
+                                            className="flex-1 min-w-0 px-1 py-2.5 bg-gray-900 text-white rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center justify-center gap-1.5 hover:bg-primary transition-all active:scale-95 group/btn"
                                         >
                                             {t('collection.select_template')}
                                         </button>
@@ -2529,7 +2507,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                                 e.stopPropagation();
                                                 handleContactZalo(template.name, totalPrice, template.imageUrl);
                                             }}
-                                            className="px-3 py-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-1.5"
+                                            className="flex-shrink-0 px-3 py-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-1.5"
                                             title={t('collection.need_advice') || 'Cần tư vấn mẫu này'}
                                         >
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
