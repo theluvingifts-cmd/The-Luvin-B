@@ -2483,13 +2483,13 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
 
                             {/* Info Section: giữ ít chữ, chi tiết nằm trong popup */}
                             <div className="px-3 pt-3 pb-4 sm:px-4 flex flex-col flex-grow cursor-pointer" onClick={() => handleSelectTemplate(template)}>
-                                <h3 className="text-sm sm:text-base font-semibold text-gray-900 truncate">{template.name}</h3>
-                                <p className="mt-0.5 text-xs text-gray-500 truncate">
+                                <h3 className="text-sm sm:text-base font-bold text-gray-900 truncate">{template.name}</h3>
+                                <p className="mt-0.5 text-xs text-gray-600 truncate">
                                     {template.config.characters.length} {t('collection.characters_count')}{charmCount > 0 && ` · ${charmCount} Charm`}
                                 </p>
                                 <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 text-gray-900">
-                                    <span className="text-sm sm:text-base font-semibold whitespace-nowrap">
-                                        <span className="text-xs font-normal text-gray-500">{t('collection.price_from')} </span>{formatCurrency(totalPrice)}
+                                    <span className="text-sm sm:text-base font-bold whitespace-nowrap">
+                                        <span className="text-xs font-medium text-gray-600">{t('collection.price_from')} </span>{formatCurrency(totalPrice)}
                                     </span>
                                     {originalPrice > totalPrice && (
                                         <span className="text-xs text-gray-400 line-through whitespace-nowrap">{formatCurrency(originalPrice)}</span>
@@ -2497,7 +2497,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 </p>
                                 <button
                                     onClick={(e) => { e.stopPropagation(); handleSelectTemplate(template); }}
-                                    className="mt-3 w-full py-2 rounded-full border border-gray-300 text-xs sm:text-sm font-medium leading-tight text-gray-900 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-colors"
+                                    className="mt-3 w-full py-2 rounded-full border border-gray-300 text-xs sm:text-sm font-semibold leading-tight text-gray-900 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-colors"
                                 >
                                     {t('collection.select_template')}
                                 </button>

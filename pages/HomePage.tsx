@@ -181,7 +181,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
                     <span className="h-px w-12 bg-luvin-pink"></span>
                     <span className="text-xs font-bold tracking-[0.2em] text-gray-500 uppercase">The Luvin Gifts</span>
                 </div>
-                <h1 className="font-heading text-5xl md:text-6xl lg:text-7xl leading-[1.1] text-gray-900">
+                <h1 className="font-heading font-bold text-5xl md:text-6xl lg:text-7xl leading-[1.1] text-gray-900">
                     {localConfig?.heroTitle ? (
                         localConfig.heroTitle
                     ) : (
@@ -189,7 +189,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigateTo, config: propConf
                     )} 
                     <br/>
                     {localConfig?.heroSubtitle ? (
-                        <span className="text-luvin-pink italic font-light">{localConfig.heroSubtitle}</span>
+                        <span className="text-luvin-pink italic">{localConfig.heroSubtitle}</span>
                     ) : (
                         <TextSkeleton className="h-10 w-1/2" />
                     )}

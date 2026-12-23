@@ -536,7 +536,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col font-sans text-gray-900 bg-site-bg text-site-text transition-colors duration-300">
+    <div className={`min-h-screen flex flex-col ${currentPage === 'admin' ? 'font-sans' : 'font-body font-medium'} text-gray-900 bg-site-bg text-site-text transition-colors duration-300`}>
          {currentPage !== 'admin' && (
              <Header 
                 navigateTo={navigateTo} 
