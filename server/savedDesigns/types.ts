@@ -5,6 +5,8 @@ export type SavedStatus = typeof SAVED_STATUSES[number];
 
 export interface SavedDesignRecord {
     id: string;
+    /** Bản kiểm tra dữ liệu lúc lưu; bản cũ hơn không được đưa cho nhân viên xem. */
+    schema: number;
     code: string;
     ownerHash: string;
     editor: 'popup' | 'studio';
@@ -29,6 +31,8 @@ export interface SavedDesignRecord {
 
 export interface SavedImageRecord {
     id: string;
+    /** Tên file riêng cho mỗi lần tạo: xoá file cũ không bao giờ trúng file vừa tải lên lại. */
+    file: string;
     ownerHash: string;
     contentType: string;
     size: number;
@@ -39,10 +43,20 @@ export interface SavedImageRecord {
     orphanAt?: number;
 }
 
+/** File đang chờ xoá. Giữ lại tới khi Storage xác nhận đã xoá, dung lượng của khách cũng chỉ trả lại lúc đó. */
+export interface DeletionRecord {
+    path: string;
+    ownerHash: string;
+    size: number;
+    /** Tăng mỗi khi thử lại hoặc có file mới ghi trễ vào đúng đường dẫn này. */
+    version: number;
+    retryAt: number;
+}
+
 export interface OwnerRecord { designCount: number; imageBytes: number }
 export interface LimitRecord { saves: number; uploads: number; bytes: number; expiresAt: number }
 
-export type Collection = 'saved_designs' | 'saved_design_codes' | 'saved_design_images' | 'saved_design_owners' | 'saved_design_limits';
+export type Collection = 'saved_designs' | 'saved_design_codes' | 'saved_design_images' | 'saved_design_deletions' | 'saved_design_owners' | 'saved_design_limits';
 
 export interface Tx {
     get<T>(collection: Collection, id: string): Promise<T | null>;
@@ -56,7 +70,7 @@ export interface Store {
     designsOfOwner(ownerHash: string): Promise<SavedDesignRecord[]>;
     /** Mẫu đang chia sẻ, mới nhất trước. */
     sharedDesigns(range: { from?: number; before?: number; limit: number }): Promise<SavedDesignRecord[]>;
-    expired(collection: Collection, field: 'expiresAt' | 'orphanAt', now: number, limit: number): Promise<string[]>;
+    expired(collection: Collection, field: 'expiresAt' | 'orphanAt' | 'retryAt', now: number, limit: number): Promise<string[]>;
 }
 
 export interface Files {
@@ -65,6 +79,12 @@ export interface Files {
     delete(path: string): Promise<void>;
 }
 
+/** Trả về những giá trị có thật trong danh mục của shop (mẫu, phụ kiện, nền, khung). */
+export type FindInCatalog = (values: string[]) => Promise<Set<string>>;
+
+/** Đọc ảnh khách từng tải lên theo kiểu cũ (link công khai) để chuyển thành ảnh riêng tư. */
+export type ReadPublicUpload = (url: string) => Promise<Buffer>;
+
 export class ApiError extends Error {
-    constructor(public status: number, public code: string, message: string) { super(message); }
+    constructor(public status: number, public code: string, message: string, public details: object = {}) { super(message); }
 }

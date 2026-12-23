@@ -8,8 +8,11 @@ import { initializeFirestore } from "firebase/firestore";
 import { getAuth } from 'firebase/auth';
 import { getStorage } from "firebase/storage";
 
+// Bản xem thử có thể trỏ sang dự án Firebase thử nghiệm bằng VITE_FIREBASE_CONFIG (JSON); web thật không đặt biến này
+const testConfig = (import.meta as any).env?.VITE_FIREBASE_CONFIG;
+
 // Config của bạn
-export const firebaseConfig = {
+export const firebaseConfig = testConfig ? JSON.parse(testConfig) : {
   apiKey: "AIzaSyCEEblAsaEQPDGeEO7PLrzDLfpa7Z8O1ss",
   authDomain: "the-luvin.firebaseapp.com",
   projectId: "the-luvin",

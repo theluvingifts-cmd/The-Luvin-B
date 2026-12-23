@@ -29,7 +29,7 @@ export interface ConsultDesign extends StoredDesign {
 }
 
 export class SavedDesignError extends Error {
-    constructor(public code: string, message: string) { super(message); }
+    constructor(public code: string, message: string, public urls: string[] = []) { super(message); }
 }
 
 const request = async (params: Record<string, string>, { method = 'GET', body, token }: { method?: string; body?: object; token?: string } = {}) => {
@@ -51,7 +51,7 @@ const request = async (params: Record<string, string>, { method = 'GET', body, t
     }
     if (!response.ok) {
         const error = (await response.json().catch(() => null))?.error;
-        throw new SavedDesignError(error?.code || 'server_error', error?.message || 'Máy chủ đang lỗi, bạn thử lại sau ít phút nhé.');
+        throw new SavedDesignError(error?.code || 'server_error', error?.message || 'Máy chủ đang lỗi, bạn thử lại sau ít phút nhé.', error?.urls);
     }
     return response;
 };
@@ -88,7 +88,26 @@ export interface SaveInput {
 }
 
 /** Lưu mẫu. Cùng requestId thì gửi lại bao nhiêu lần cũng chỉ ra một mẫu. */
-export const saveDesign = async ({ config, ...meta }: SaveInput, requestId: string, asNew = false): Promise<StoredDesign> => {
+export const saveDesign = async (input: SaveInput, requestId: string, asNew = false): Promise<StoredDesign> => {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await saveOnce(input, requestId, asNew);
+        } catch (error) {
+            if (!(error instanceof SavedDesignError) || attempt === 2) throw error;
+            if (error.code === 'foreign_url' && error.urls.length) {
+                // Ảnh cũ có link công khai: nhờ máy chủ chép thành ảnh riêng rồi lưu lại. Ảnh trang ngoài bị từ chối tại đây
+                for (const url of error.urls) {
+                    const { id } = await json({ action: 'image-import' }, { method: 'POST', body: { url } });
+                    uploaded.set(url, savedImageRef(id));
+                }
+            } else if (error.code === 'missing_image') {
+                uploaded.clear(); // ảnh đã bị dọn trên máy chủ: tải lại từ đầu
+            } else throw error;
+        }
+    }
+};
+
+const saveOnce = async ({ config, ...meta }: SaveInput, requestId: string, asNew: boolean): Promise<StoredDesign> => {
     if (isDamagedDesign(config)) throw new SavedDesignError('damaged_config', 'Thiết kế này bị thiếu dữ liệu nên chưa lưu được. Bạn chọn lại mẫu giúp shop nhé.');
     await json({ action: 'session' }, { method: 'POST' });
 

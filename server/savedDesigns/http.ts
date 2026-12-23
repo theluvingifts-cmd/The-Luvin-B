@@ -61,6 +61,10 @@ export const createSavedDesignHandler = (connect: () => Backend) => async (req: 
             return ownerHash;
         };
         const staff = () => backend.verifyStaff(header(req, 'authorization').replace(/^Bearer /, ''));
+        // Dọn dần dữ liệu quá hạn và file chờ xoá, khỏi cần lịch chạy riêng; dọn lỗi không ảnh hưởng thao tác chính
+        const cleanSometimes = async () => {
+            if (Math.random() < 0.2) await service.cleanup().catch(error => console.error('saved-designs cleanup', error));
+        };
         const sendImage = async (viewer: { ownerHash?: string; staff?: boolean }) => {
             const image = await service.readImage(id, viewer);
             res.setHeader('Content-Type', image.contentType);
@@ -76,18 +80,19 @@ export const createSavedDesignHandler = (connect: () => Backend) => async (req: 
                 if (typeof body.data !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(body.data)) throw new ApiError(400, 'bad_image', 'Ảnh không hợp lệ.');
                 return res.status(200).json(await service.uploadImage(owner(), clientIp(req), Buffer.from(body.data, 'base64')));
             }
+            case 'POST image-import': return res.status(200).json(await service.importImage(owner(), clientIp(req), body.url));
             case 'POST save': {
                 const design = await service.save(owner(), clientIp(req), body);
                 writeOwnerKey(req, res, ownerKey!); // gia hạn cookie mỗi lần lưu
-                // Dọn dữ liệu quá hạn dần dần, khỏi cần lịch chạy riêng; dọn lỗi không ảnh hưởng việc lưu
-                if (Math.random() < 0.1) await service.cleanup().catch(error => console.error('saved-designs cleanup', error));
+                await cleanSometimes();
                 return res.status(200).json({ design });
             }
             case 'POST share': return res.status(200).json({ design: await service.setShared(owner(), id, body.shared === true, body.consent, body.note) });
-            case 'DELETE design': await service.remove(owner(), id); return res.status(200).json({ ok: true });
+            case 'DELETE design': await service.remove(owner(), id); await cleanSometimes(); return res.status(200).json({ ok: true });
 
             case 'GET staff-list': {
                 await staff();
+                await cleanSometimes();
                 const q = req.query;
                 return res.status(200).json(await service.staffList({ code: String(q.code || ''), status: String(q.status || ''), from: number(q.from), to: number(q.to), before: number(q.before) }));
             }
@@ -97,7 +102,7 @@ export const createSavedDesignHandler = (connect: () => Backend) => async (req: 
             default: throw new ApiError(404, 'unknown_action', 'Không có thao tác này.');
         }
     } catch (error) {
-        if (error instanceof ApiError) return res.status(error.status).json({ error: { code: error.code, message: error.message } });
+        if (error instanceof ApiError) return res.status(error.status).json({ error: { ...error.details, code: error.code, message: error.message } });
         console.error('saved-designs', error);
         return res.status(500).json({ error: { code: 'server_error', message: 'Máy chủ đang lỗi, bạn thử lại sau ít phút nhé.' } });
     }

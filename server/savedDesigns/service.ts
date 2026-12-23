@@ -1,10 +1,13 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
     ApiError, SAVED_STATUSES,
-    type Files, type LimitRecord, type OwnerRecord, type SavedDesignRecord, type SavedImageRecord, type SavedStatus, type Store, type Tx,
+    type DeletionRecord, type Files, type FindInCatalog, type LimitRecord, type OwnerRecord, type ReadPublicUpload, type SavedDesignRecord, type SavedImageRecord, type SavedStatus, type Store, type Tx,
 } from './types.js';
+import { isUrlLike, scanConfig } from './urls.js';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const SCHEMA = 2; // từ bản này mọi địa chỉ ảnh đã được đối chiếu với danh mục
 export const LIMITS = {
     imageBytes: 3 * 1024 * 1024,
     ownerImageBytes: 60 * 1024 * 1024,
@@ -22,7 +25,6 @@ export const LIMITS = {
 };
 
 export const CONSENT_VERSION = '2026-12-23';
-const IMAGE_REF = /^saved-image:([0-9a-f]{64})$/;
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // bỏ ký tự dễ nhầm: I L O 0 1
 
 export const sha256 = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -35,7 +37,7 @@ const codeFor = (id: string, attempt: number) => {
     const bytes = createHash('sha256').update(`code:${id}:${attempt}`).digest();
     return `LV-${Array.from({ length: 8 }, (_, i) => CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length]).join('')}`;
 };
-const imagePath = (image: Pick<SavedImageRecord, 'ownerHash' | 'id'>) => `saved-designs/${image.ownerHash}/${image.id}`;
+const imagePath = (image: Pick<SavedImageRecord, 'ownerHash' | 'file'>) => `saved-designs/${image.ownerHash}/${image.file}`;
 
 /** Nhận dạng ảnh theo nội dung, không tin loại file do trình duyệt khai. */
 export const sniffImage = (bytes: Buffer): string | null => {
@@ -49,28 +51,14 @@ const invalid = (code: string, message: string) => new ApiError(400, code, messa
 const notFound = () => new ApiError(404, 'not_found', 'Không tìm thấy mẫu.');
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value : '').trim().slice(0, max);
 
-/** Kiểm tra cấu hình và lấy ra các ảnh riêng mà nó dùng. */
-export const inspectConfig = (config: unknown) => {
-    if (!config || typeof config !== 'object' || Array.isArray(config)) throw invalid('bad_config', 'Thiết kế không hợp lệ.');
-    const c = config as Record<string, unknown>;
-    if (typeof c.frameId !== 'string' || !Array.isArray(c.characters)) throw invalid('bad_config', 'Thiết kế không hợp lệ.');
-    const images = new Set<string>();
-    const walk = (value: unknown, depth: number) => {
-        if (depth > 12) throw invalid('bad_config', 'Thiết kế không hợp lệ.');
-        if (typeof value === 'string') {
-            const ref = IMAGE_REF.exec(value);
-            if (ref) images.add(ref[1]);
-            else if (/^\s*(data|blob|javascript):/i.test(value)) throw invalid('inline_image', 'Có ảnh chưa tải lên xong.');
-            else if (value === '[Circular]') throw invalid('damaged_config', 'Thiết kế bị thiếu dữ liệu, chưa lưu được.');
-        } else if (Array.isArray(value)) value.forEach(v => walk(v, depth + 1));
-        else if (value && typeof value === 'object') Object.values(value).forEach(v => walk(v, depth + 1));
-    };
-    walk(config, 0);
-    if (images.size > LIMITS.imagesPerDesign) throw invalid('too_many_images', `Mỗi mẫu tối đa ${LIMITS.imagesPerDesign} ảnh.`);
-    const json = JSON.stringify(config);
-    if (Buffer.byteLength(json) > LIMITS.configBytes) throw new ApiError(413, 'config_too_large', 'Thiết kế quá lớn, chưa lưu được.');
-    return { json, imageIds: [...images] };
+const parseConfig = (config: unknown) => {
+    const c = config as Record<string, unknown> | null;
+    if (!c || typeof c !== 'object' || Array.isArray(c) || typeof c.frameId !== 'string' || !Array.isArray(c.characters)) throw invalid('bad_config', 'Thiết kế không hợp lệ.');
+    if (Buffer.byteLength(JSON.stringify(c)) > LIMITS.configBytes) throw new ApiError(413, 'config_too_large', 'Thiết kế quá lớn, chưa lưu được.');
+    return c;
 };
+
+const isShared = (design: SavedDesignRecord | null): design is SavedDesignRecord => design?.sharedAt !== undefined && design.schema === SCHEMA;
 
 const toOwnerView = (d: SavedDesignRecord, withConfig = false) => ({
     id: d.id, code: d.code, editor: d.editor, templateId: d.templateId, templateName: d.templateName, previewUrl: d.previewUrl,
@@ -88,7 +76,9 @@ const without = <T extends object, K extends keyof T>(value: T, ...keys: K[]) =>
     return copy as Omit<T, K>;
 };
 
-export const createSavedDesignService = (store: Store, files: Files, clock: () => number = Date.now) => {
+interface Sources { findInCatalog: FindInCatalog; readPublicUpload: ReadPublicUpload }
+
+export const createSavedDesignService = (store: Store, files: Files, { findInCatalog, readPublicUpload }: Sources, clock: () => number = Date.now) => {
     const limitId = (ip: string) => `${new Date(clock()).toISOString().slice(0, 10)}_${sha256(ip).slice(0, 32)}`;
 
     const readUsage = async (tx: Tx, ownerHash: string, ip: string) => ({
@@ -110,19 +100,48 @@ export const createSavedDesignService = (store: Store, files: Files, clock: () =
         return orphans;
     };
 
-    const removeOrphan = async (imageId: string) => {
-        const image = await store.transaction(async tx => {
-            const found = await tx.get<SavedImageRecord>('saved_design_images', imageId);
-            if (!found || found.designIds.length) return null;
-            const owner = await tx.get<OwnerRecord>('saved_design_owners', found.ownerHash);
-            tx.delete('saved_design_images', imageId);
-            if (owner) tx.set('saved_design_owners', found.ownerHash, { ...owner, imageBytes: Math.max(0, owner.imageBytes - found.size) });
-            return found;
+    /**
+     * Xoá file rồi mới bỏ phiếu chờ xoá và trả dung lượng. Storage lỗi thì phiếu còn nguyên để lần dọn sau thử lại;
+     * chạy trùng nhau cũng chỉ trả dung lượng một lần.
+     */
+    const finishDeletion = async (id: string) => {
+        const pending = await store.get<DeletionRecord>('saved_design_deletions', id);
+        if (!pending) return;
+        let deleted = true;
+        try {
+            await files.delete(pending.path);
+        } catch (error) {
+            deleted = false;
+            console.error('saved-designs delete', id, error);
+        }
+        await store.transaction(async tx => {
+            const current = await tx.get<DeletionRecord>('saved_design_deletions', id);
+            if (!current || current.version !== pending.version) return; // lần khác đã xử lý, hoặc vừa có file ghi trễ
+            if (!deleted) {
+                tx.set('saved_design_deletions', id, { ...current, version: current.version + 1, retryAt: clock() + Math.min(DAY, HOUR * 2 ** Math.min(current.version, 5)) });
+                return;
+            }
+            const owner = await tx.get<OwnerRecord>('saved_design_owners', current.ownerHash);
+            tx.delete('saved_design_deletions', id);
+            if (owner && current.size) tx.set('saved_design_owners', current.ownerHash, { ...owner, imageBytes: Math.max(0, owner.imageBytes - current.size) });
         });
-        if (image) await files.delete(imagePath(image));
+    };
+
+    /** Chỉ gỡ ảnh đã mồ côi từ trước `cutoff`; ảnh khách vừa tải lại có hạn mới nên được giữ. */
+    const removeOrphan = async (imageId: string, cutoff: number) => {
+        const file = await store.transaction(async tx => {
+            const image = await tx.get<SavedImageRecord>('saved_design_images', imageId);
+            if (!image || image.designIds.length || image.orphanAt === undefined || image.orphanAt > cutoff) return null;
+            const pending: DeletionRecord = { path: imagePath(image), ownerHash: image.ownerHash, size: image.size, version: 0, retryAt: clock() + HOUR };
+            tx.set('saved_design_deletions', image.file, pending);
+            tx.delete('saved_design_images', imageId);
+            return image.file;
+        });
+        if (file) await finishDeletion(file);
     };
 
     const removeDesign = async (id: string, allowed: (design: SavedDesignRecord) => boolean) => {
+        const cutoff = clock();
         const orphans = await store.transaction(async tx => {
             const design = await tx.get<SavedDesignRecord>('saved_designs', id);
             if (!design || !allowed(design)) return null;
@@ -131,12 +150,57 @@ export const createSavedDesignService = (store: Store, files: Files, clock: () =
             tx.delete('saved_designs', id);
             tx.delete('saved_design_codes', design.code);
             if (owner) tx.set('saved_design_owners', design.ownerHash, { ...owner, designCount: Math.max(0, owner.designCount - 1) });
-            return detach(tx, images, id, clock());
+            return detach(tx, images, id, cutoff);
         });
         if (!orphans) return false;
         // Mẫu đã xoá xong; file nào xoá lỗi thì lần dọn sau xoá tiếp
-        await Promise.allSettled(orphans.map(removeOrphan));
+        await Promise.allSettled(orphans.map(imageId => removeOrphan(imageId, cutoff)));
         return true;
+    };
+
+    const uploadImage = async (ownerHash: string, ip: string, bytes: Buffer) => {
+        if (bytes.length > LIMITS.imageBytes) throw new ApiError(413, 'image_too_large', 'Ảnh quá lớn (tối đa 3MB sau khi nén).');
+        const contentType = sniffImage(bytes);
+        if (!contentType) throw new ApiError(415, 'bad_image', 'File không phải ảnh JPG, PNG hoặc WebP.');
+        // Cùng chủ, cùng nội dung thì cùng mã: tải lại không tốn thêm chỗ
+        const id = sha256(`${ownerHash}:${sha256(bytes)}`);
+        const file = randomBytes(16).toString('hex');
+        const image = await store.transaction(async tx => {
+            const found = await tx.get<SavedImageRecord>('saved_design_images', id);
+            const { owner, limit } = await readUsage(tx, ownerHash, ip);
+            if (found) {
+                if (found.orphanAt === undefined) return found;
+                const kept = { ...found, orphanAt: clock() + LIMITS.orphanMs };
+                tx.set('saved_design_images', id, kept);
+                return kept;
+            }
+            if (owner.imageBytes + bytes.length > LIMITS.ownerImageBytes) throw new ApiError(413, 'storage_full', 'Bạn đã dùng hết chỗ lưu ảnh. Xoá bớt mẫu cũ rồi lưu lại nhé.');
+            if (limit.uploads >= LIMITS.ipUploads || limit.bytes + bytes.length > LIMITS.ipBytes) throw tooMany();
+            const created: SavedImageRecord = { id, file, ownerHash, contentType, size: bytes.length, ready: false, designIds: [], createdAt: clock(), orphanAt: clock() + LIMITS.orphanMs };
+            tx.set('saved_design_images', id, created);
+            tx.set('saved_design_owners', ownerHash, { ...owner, imageBytes: owner.imageBytes + bytes.length });
+            tx.set('saved_design_limits', limitId(ip), { ...limit, uploads: limit.uploads + 1, bytes: limit.bytes + bytes.length });
+            return created;
+        });
+        if (image.ready) return { id };
+
+        await files.put(imagePath(image), bytes, contentType);
+        const outcome = await store.transaction(async tx => {
+            const current = await tx.get<SavedImageRecord>('saved_design_images', id);
+            if (current?.file === image.file) {
+                tx.set('saved_design_images', id, { ...current, ready: true });
+                return 'ready';
+            }
+            // Ảnh bị dọn trong lúc file đang ghi: xếp file ghi trễ vào hàng chờ xoá, không để sót
+            const pending = await tx.get<DeletionRecord>('saved_design_deletions', image.file);
+            tx.set('saved_design_deletions', image.file, pending
+                ? { ...pending, version: pending.version + 1, retryAt: clock() }
+                : { path: imagePath(image), ownerHash, size: 0, version: 0, retryAt: clock() } satisfies DeletionRecord);
+            return current?.ready ? 'replaced' : 'lost';
+        });
+        if (outcome !== 'ready') await finishDeletion(image.file);
+        if (outcome === 'lost') throw new ApiError(503, 'try_again', 'Ảnh chưa tải lên xong, bạn thử lại nhé.');
+        return { id };
     };
 
     const ownDesign = async (ownerHash: string, id: string) => {
@@ -147,57 +211,42 @@ export const createSavedDesignService = (store: Store, files: Files, clock: () =
 
     const sharedDesign = async (id: string) => {
         const design = await store.get<SavedDesignRecord>('saved_designs', id);
-        if (!design || design.sharedAt === undefined) throw notFound();
+        if (!isShared(design)) throw notFound();
         return design;
     };
 
     return {
-        async uploadImage(ownerHash: string, ip: string, bytes: Buffer) {
-            if (bytes.length > LIMITS.imageBytes) throw new ApiError(413, 'image_too_large', 'Ảnh quá lớn (tối đa 3MB sau khi nén).');
-            const contentType = sniffImage(bytes);
-            if (!contentType) throw new ApiError(415, 'bad_image', 'File không phải ảnh JPG, PNG hoặc WebP.');
-            // Cùng chủ, cùng nội dung thì cùng mã: tải lại không tốn thêm chỗ
-            const id = sha256(`${ownerHash}:${sha256(bytes)}`);
-            const image = await store.transaction(async tx => {
-                const found = await tx.get<SavedImageRecord>('saved_design_images', id);
-                const { owner, limit } = await readUsage(tx, ownerHash, ip);
-                if (found) {
-                    if (found.orphanAt !== undefined) tx.set('saved_design_images', id, { ...found, orphanAt: clock() + LIMITS.orphanMs });
-                    return found;
-                }
-                if (owner.imageBytes + bytes.length > LIMITS.ownerImageBytes) throw new ApiError(413, 'storage_full', 'Bạn đã dùng hết chỗ lưu ảnh. Xoá bớt mẫu cũ rồi lưu lại nhé.');
-                if (limit.uploads >= LIMITS.ipUploads || limit.bytes + bytes.length > LIMITS.ipBytes) throw tooMany();
-                const created: SavedImageRecord = { id, ownerHash, contentType, size: bytes.length, ready: false, designIds: [], createdAt: clock(), orphanAt: clock() + LIMITS.orphanMs };
-                tx.set('saved_design_images', id, created);
-                tx.set('saved_design_owners', ownerHash, { ...owner, imageBytes: owner.imageBytes + bytes.length });
-                tx.set('saved_design_limits', limitId(ip), { ...limit, uploads: limit.uploads + 1, bytes: limit.bytes + bytes.length });
-                return created;
-            });
-            if (!image.ready) {
-                await files.put(imagePath(image), bytes, contentType);
-                await store.transaction(async tx => {
-                    const found = await tx.get<SavedImageRecord>('saved_design_images', id);
-                    if (found) tx.set('saved_design_images', id, { ...found, ready: true });
-                });
-            }
-            return { id };
+        uploadImage,
+
+        /** Ảnh khách tải lên theo kiểu cũ có link công khai: chép thành ảnh riêng. File cũ giữ nguyên vì có thể thuộc đơn hàng. */
+        async importImage(ownerHash: string, ip: string, url: unknown) {
+            if (typeof url !== 'string' || url.length > 2000) throw invalid('bad_image', 'Ảnh không hợp lệ.');
+            return uploadImage(ownerHash, ip, await readPublicUpload(url));
         },
 
         async save(ownerHash: string, ip: string, input: Record<string, unknown>) {
-            const { json, imageIds } = inspectConfig(input.config);
+            const config = parseConfig(input.config);
+            const isKnown = async (value: unknown) => typeof value === 'string' && (await findInCatalog([value])).has(value);
+            // Ảnh xem trước chỉ để minh hoạ: không phải ảnh danh mục thì bỏ, không chặn việc lưu
+            if (config.previewImageUrl !== undefined && !await isKnown(config.previewImageUrl)) delete config.previewImageUrl;
+            const { imageIds, urls } = scanConfig(config);
+            const known = await findInCatalog(urls);
+            const foreign = urls.filter(url => !known.has(url));
+            if (foreign.length) throw new ApiError(422, 'foreign_url', 'Có ảnh chưa được chuyển thành ảnh riêng.', { urls: foreign });
+            if (imageIds.length > LIMITS.imagesPerDesign) throw invalid('too_many_images', `Mỗi mẫu tối đa ${LIMITS.imagesPerDesign} ảnh.`);
             const updating = typeof input.id === 'string' && input.id !== '';
             const requestId = text(input.requestId, 100);
             if (!updating && !/^[\w-]{16,100}$/.test(requestId)) throw invalid('bad_request', 'Yêu cầu lưu không hợp lệ.');
             // Bấm liên tiếp hoặc gửi lại cùng một lần lưu đều ra cùng một mẫu
             const id = updating ? input.id as string : sha256(`${ownerHash}:${requestId}`).slice(0, 40);
             if (!/^[0-9a-f]{40}$/.test(id)) throw notFound();
-            const previewUrl = text(input.previewUrl, 1000);
             const fields = {
                 editor: input.editor === 'studio' ? 'studio' as const : 'popup' as const,
                 templateId: text(input.templateId, 128),
                 templateName: text(input.templateName, 200),
-                previewUrl: /^https:\/\//.test(previewUrl) ? previewUrl : '',
-                configJson: json,
+                previewUrl: isUrlLike(String(input.previewUrl ?? '')) && await isKnown(input.previewUrl) ? input.previewUrl as string : '',
+                configJson: JSON.stringify(config),
+                schema: SCHEMA,
                 imageIds,
             };
             return store.transaction(async tx => {
@@ -284,7 +333,7 @@ export const createSavedDesignService = (store: Store, files: Files, clock: () =
             let allowed = !!image && image.ready && !!viewer.ownerHash && image.ownerHash === viewer.ownerHash;
             if (!allowed && image?.ready && viewer.staff) {
                 const designs = await Promise.all(image.designIds.map(id => store.get<SavedDesignRecord>('saved_designs', id)));
-                allowed = designs.some(design => design?.sharedAt !== undefined);
+                allowed = designs.some(isShared);
             }
             if (!allowed || !image) throw new ApiError(404, 'not_found', 'Không tìm thấy ảnh.');
             return { contentType: image.contentType, bytes: await files.get(imagePath(image)) };
@@ -296,7 +345,7 @@ export const createSavedDesignService = (store: Store, files: Files, clock: () =
                 const code = normalizeCode(filter.code);
                 const found = code ? await store.get<{ designId: string }>('saved_design_codes', code) : null;
                 const design = found ? await store.get<SavedDesignRecord>('saved_designs', found.designId) : null;
-                return { designs: design?.sharedAt !== undefined ? [toStaffView(design)] : [], next: null };
+                return { designs: isShared(design) ? [toStaffView(design)] : [], next: null };
             }
             const designs: SavedDesignRecord[] = [];
             let before = Math.min(filter.before ?? Infinity, filter.to ?? Infinity);
@@ -306,6 +355,7 @@ export const createSavedDesignService = (store: Store, files: Files, clock: () =
                 for (const design of batch) {
                     if (design.sharedAt === undefined) continue; // không bao giờ để lọt mẫu chưa chia sẻ
                     before = design.sharedAt;
+                    if (!isShared(design)) continue;
                     if (filter.status && design.status !== filter.status) continue;
                     designs.push(design);
                     if (designs.length === pageSize) return { designs: designs.map(d => toStaffView(d)), next: before };
@@ -323,7 +373,7 @@ export const createSavedDesignService = (store: Store, files: Files, clock: () =
             if (input.status !== undefined && !SAVED_STATUSES.includes(input.status as SavedStatus)) throw invalid('bad_status', 'Trạng thái không hợp lệ.');
             return store.transaction(async tx => {
                 const design = await tx.get<SavedDesignRecord>('saved_designs', id);
-                if (!design || design.sharedAt === undefined) throw notFound();
+                if (!isShared(design)) throw notFound();
                 const next: SavedDesignRecord = {
                     ...design,
                     ...(input.status !== undefined ? { status: input.status as SavedStatus } : {}),
@@ -339,8 +389,13 @@ export const createSavedDesignService = (store: Store, files: Files, clock: () =
         /** Dọn từng ít một: mẫu quá hạn, ảnh không còn dùng, bộ đếm cũ. */
         async cleanup() {
             const now = clock();
-            for (const id of await store.expired('saved_designs', 'expiresAt', now, 3)) await removeDesign(id, design => design.expiresAt < now);
-            for (const id of await store.expired('saved_design_images', 'orphanAt', now, 5)) await removeOrphan(id);
+            // Một mục lỗi không được chặn các mục còn lại
+            const each = async (ids: string[], run: (id: string) => Promise<unknown>) => {
+                for (const id of ids) await run(id).catch(error => console.error('saved-designs cleanup', id, error));
+            };
+            await each(await store.expired('saved_design_deletions', 'retryAt', now, 5), finishDeletion);
+            await each(await store.expired('saved_designs', 'expiresAt', now, 3), id => removeDesign(id, design => design.expiresAt < now));
+            await each(await store.expired('saved_design_images', 'orphanAt', now, 5), id => removeOrphan(id, now));
             const old = await store.expired('saved_design_limits', 'expiresAt', now, 10);
             if (old.length) await store.transaction(async tx => { for (const id of old) tx.delete('saved_design_limits', id); });
         },

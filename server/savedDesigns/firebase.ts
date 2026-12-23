@@ -4,9 +4,14 @@ import { cert, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, type Query } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { ApiError, type Files, type SavedDesignRecord, type Store } from './types.js';
+import { timingSafeEqual } from 'node:crypto';
+import { createCatalog } from './catalog.js';
+import { LIMITS } from './service.js';
+import { parsePublicUpload } from './urls.js';
+import { ApiError, type Files, type ReadPublicUpload, type SavedDesignRecord, type Store } from './types.js';
 
-const BUCKET = 'the-luvin.firebasestorage.app';
+const PRODUCTION_PROJECT = 'the-luvin';
+const PRODUCTION_BUCKET = 'the-luvin.firebasestorage.app';
 
 // Cùng danh sách với isVerifiedAdmin() trong firestore.rules
 const OWNER_EMAILS = new Set(['theluvin.gifts@gmail.com', 'theluvingifts@gmail.com', 'jinbduong@gmail.com', 'ngominh@gmail.com']);
@@ -22,17 +27,33 @@ const readServiceAccount = () => {
     return null;
 };
 
+/**
+ * Bản xem thử trên Vercel không bao giờ chạm Firebase thật, kể cả khi nó được cấp chung khoá:
+ * phải có khoá của một dự án thử nghiệm riêng, không có thì tính năng tắt.
+ */
+const getPreviewApp = () => {
+    let account: { project_id?: string } | null = null;
+    try { account = JSON.parse(process.env.SAVED_DESIGNS_TEST_SERVICE_ACCOUNT_JSON || 'null'); } catch { /* coi như chưa có */ }
+    const bucket = process.env.SAVED_DESIGNS_TEST_BUCKET || '';
+    if (!account?.project_id || account.project_id === PRODUCTION_PROJECT || !bucket || bucket.startsWith(`${PRODUCTION_PROJECT}.`)) {
+        throw new ApiError(503, 'preview_not_configured', 'Bản xem thử chưa nối với Firebase thử nghiệm nên chưa lưu được mẫu.');
+    }
+    const name = 'saved-designs-test';
+    return { app: getApps().find(app => app.name === name) || initializeApp({ credential: cert(account as object) }, name), bucket };
+};
+
 const getApp = (): App => {
-    if (getApps().length) return getApps()[0]; // api/send-email.js dùng chung app này
+    const existing = getApps().find(app => app.name === '[DEFAULT]'); // api/send-email.js dùng chung app này
+    if (existing) return existing;
     const account = readServiceAccount();
     if (!account) throw new ApiError(503, 'not_configured', 'Tính năng lưu mẫu chưa được cấu hình trên máy chủ.');
     return initializeApp({ credential: cert(account) });
 };
 
 export const connectFirebase = () => {
-    const app = getApp();
+    const { app, bucket: bucketName } = process.env.VERCEL_ENV === 'preview' ? getPreviewApp() : { app: getApp(), bucket: PRODUCTION_BUCKET };
     const db = getFirestore(app);
-    const bucket = getStorage(app).bucket(process.env.FIREBASE_STORAGE_BUCKET || BUCKET);
+    const bucket = getStorage(app).bucket(bucketName);
 
     const designs = async (query: Query) => (await query.get()).docs.map(doc => doc.data() as SavedDesignRecord);
 
@@ -66,6 +87,28 @@ export const connectFirebase = () => {
         delete: async path => { await bucket.file(path).delete({ ignoreNotFound: true }); },
     };
 
+    const findInCatalog = createCatalog(async () => {
+        const lists = await Promise.all(['templates', 'lego_parts', 'backgrounds', 'frames'].map(name => db.collection(name).get()));
+        return lists.flatMap(list => list.docs.map(doc => doc.data()));
+    });
+
+    const readPublicUpload: ReadPublicUpload = async url => {
+        const upload = parsePublicUpload(url, bucketName);
+        // Không bao giờ tự tải từ trang ngoài: tránh bị lợi dụng để gọi địa chỉ lạ
+        if (!upload) throw new ApiError(422, 'external_image', 'Có ảnh lấy từ trang khác. Bạn tải ảnh đó về máy rồi thêm lại giúp shop nhé.');
+        const missing = () => new ApiError(422, 'image_gone', 'Có ảnh cũ không còn trên web. Bạn thêm lại ảnh đó rồi lưu nhé.');
+        const file = bucket.file(upload.path);
+        const [exists] = await file.exists();
+        if (!exists) throw missing();
+        const [metadata] = await file.getMetadata();
+        // Phải có đúng mã tải trong link, biết mỗi đường dẫn thì không lấy được ảnh
+        const given = Buffer.from(upload.token);
+        const tokens = String(metadata.metadata?.firebaseStorageDownloadTokens || '').split(',').filter(Boolean).map(token => Buffer.from(token));
+        if (!tokens.some(token => token.length === given.length && timingSafeEqual(token, given))) throw missing();
+        if (Number(metadata.size) > LIMITS.imageBytes) throw new ApiError(413, 'image_too_large', 'Có ảnh cũ quá lớn. Bạn thêm lại ảnh đó, web sẽ tự nén.');
+        return (await file.download())[0];
+    };
+
     /** Trả về email nếu là quản trị viên đã xác minh email; nhân viên kho chỉ xem đơn hàng nên không có quyền. */
     const verifyStaff = async (token: string): Promise<string> => {
         let user;
@@ -86,5 +129,5 @@ export const connectFirebase = () => {
         return email;
     };
 
-    return { store, files, verifyStaff };
+    return { store, files, findInCatalog, readPublicUpload, verifyStaff };
 };

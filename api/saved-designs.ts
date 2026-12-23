@@ -7,8 +7,8 @@ let backend: Backend | undefined;
 
 export default createSavedDesignHandler(() => {
     if (!backend) {
-        const { store, files, verifyStaff } = connectFirebase();
-        backend = { service: createSavedDesignService(store, files), verifyStaff };
+        const { store, files, verifyStaff, ...sources } = connectFirebase();
+        backend = { service: createSavedDesignService(store, files, sources), verifyStaff };
     }
     return backend;
 });
