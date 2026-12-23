@@ -660,6 +660,17 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         return { currentPrice: totalPrice, originalPrice };
     }, [customConfig, selectedTemplate, allParts, frames, displayTemplates, isLoadingParts]);
 
+    // Mở studio với đúng những gì khách đang chọn trong popup (kiểu, khung, nhân vật...).
+    // Bản sao JSON tách các object dùng chung, để bản nháp studio lưu lại không bị mất chi tiết.
+    const handleCustomizeInStudio = () => {
+        if (!selectedTemplate || !customConfig) return;
+        onCustomize({
+            ...selectedTemplate,
+            config: JSON.parse(JSON.stringify(customConfig)),
+            productLine: customConfig.productLine || selectedTemplate.productLine
+        });
+    };
+
     const handleContactZalo = (templateName: string, price: number, imageUrl: string) => {
         let fullImageUrl = imageUrl;
         if (imageUrl && !imageUrl.startsWith('http')) {
@@ -2153,6 +2164,18 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 ⚡ {editingCartIndex !== null && editingCartIndex !== undefined ? t('cart.update_and_checkout') : t('common.buy_now')}
                             </button>
                         </div>}
+                        <div className={PURCHASING_ENABLED ? undefined : 'grid grid-cols-2 gap-2'}>
+                        {!PURCHASING_ENABLED && (
+                            <button
+                                onClick={handleCustomizeInStudio}
+                                className="w-full py-3 bg-gray-900 text-white rounded-2xl text-[9px] font-black uppercase tracking-widest border border-gray-900 hover:bg-primary hover:border-primary transition-all flex items-center justify-center gap-2"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828 8 17l1.172-3.828z M5 21h14" />
+                                </svg>
+                                {t('collection.customize_template')}
+                            </button>
+                        )}
                         <button 
                             onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, selectedTemplate.imageUrl)}
                             className="w-full py-3 bg-blue-50 text-blue-600 rounded-2xl text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-2"
@@ -2162,6 +2185,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             </svg>
                             {t('collection.need_advice') || 'Cần tư vấn mẫu này'}
                         </button>
+                        </div>
                     </div>
                   </div>
                 </div>
