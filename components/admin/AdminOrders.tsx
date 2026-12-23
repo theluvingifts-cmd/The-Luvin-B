@@ -3,10 +3,9 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Order, LegoPart, FrameOption, LegoCharacterConfig, DraggableItem, FrameConfig, FormField, PresetBackground, CollectionTemplate } from '../../types';
 import { db } from '../../config/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
-import { updateOrder, deleteOrder, countPartsInOrder, createOrder, getOrderById } from '../../services/orderService';
+import { updateOrder, deleteOrder, createOrder, getOrderById } from '../../services/orderService';
 import { sendThankYouEmail } from '../../services/emailService';
 import { uploadFile } from '../../services/uploadService';
-import { adjustStock } from '../../services/productService';
 import { StoreConfig } from '../../services/configService';
 import { calculatePrice, formatCurrency, isPartOutOfStock } from '../../utils/pricing';
 import { canAutoCancel } from '../../utils/autoCancel';
@@ -635,27 +634,13 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
     const saveOrderChanges = async () => {
         if (!editForm || !selectedOrder) return;
         setIsLoading(true);
-        const oldParts = countPartsInOrder(selectedOrder.items);
-        const newParts = countPartsInOrder(editForm.items);
-        const stockAdjustments: Record<string, number> = {};
-        Object.keys(oldParts).forEach(partId => {
-            const oldQty = oldParts[partId] || 0;
-            const newQty = newParts[partId] || 0;
-            const diff = oldQty - newQty;
-            if (diff !== 0) stockAdjustments[partId] = diff;
-        });
-        Object.keys(newParts).forEach(partId => {
-            if (!oldParts[partId]) stockAdjustments[partId] = -(newParts[partId]);
-        });
-        if (Object.keys(stockAdjustments).length > 0) {
-            await adjustStock(stockAdjustments);
-            onRefreshProducts();
-        }
         const finalTotalPrice = editForm.totalPrice; 
         const finalAmountPaid = amountPaidInput;
         const finalAmountToPay = Math.max(0, finalTotalPrice - finalAmountPaid);
         const finalOrder = { ...editForm, amountPaid: finalAmountPaid, amountToPay: finalAmountToPay };
+        // updateOrder tự tính chênh lệch kho giữa món cũ và món mới
         await handleUpdate(selectedOrder.id, finalOrder, false);
+        onRefreshProducts();
         setIsEditingOrder(false);
         setEditForm(null);
         setEditingItemId(null);

@@ -103,3 +103,58 @@ test('hai người thao tác cùng lúc, 300 thứ tự xen kẽ mỗi cặp: kh
         }
     }
 });
+
+// Đơn gốc giữ mẫu t1 x2, áo s1 x2. Đơn mới: mẫu t1 x1, áo s2 x1.
+const NEW_ITEMS = () => [{ templateId: 't1', quantity: 1, characters: [{ id: 1, shirt: { id: 's2' } }] }] as any;
+const seedTwoShirts = (status?: string, counted?: boolean) => {
+    seed(status, counted);
+    store.docs.set('lego_parts/s2', { stock: 10, orders: 0, realOrderCount: 0 });
+};
+const shirts = () => `${state()} áo2=${store.docs.get('lego_parts/s2').stock}`;
+
+test('đổi món cùng lúc huỷ: hoàn đúng món đã trừ, không hoàn món mới chưa từng trừ', async () => {
+    seedTwoShirts();
+    assert.equal(await updateOrder(ID, { items: NEW_ITEMS(), status: CANCELLED }), true);
+    assert.equal(shirts(), `${RETURNED} áo2=10`);
+});
+
+test('đổi món rồi huỷ: kho về đúng như trước khi có đơn', async () => {
+    seedTwoShirts();
+    await updateOrder(ID, { items: NEW_ITEMS() });
+    assert.equal(shirts(), `${ACTIVE}/true mẫu=11 áo=12 áo2=9`);
+    await updateOrder(ID, { status: CANCELLED });
+    assert.equal(shirts(), `${RETURNED} áo2=10`);
+});
+
+test('đổi món cùng lúc khôi phục: trừ theo món mới; đổi món khi đang huỷ: không đụng kho', async () => {
+    seedTwoShirts(CANCELLED, false);
+    await updateOrder(ID, { items: NEW_ITEMS(), status: CANCELLED });
+    assert.equal(shirts(), `${RETURNED} áo2=10`);
+    await updateOrder(ID, { items: NEW_ITEMS(), status: ACTIVE });
+    assert.equal(shirts(), `${ACTIVE}/true mẫu=11 áo=12 áo2=9`);
+});
+
+test('mất mạng ở từng bước khi vừa đổi món vừa huỷ', async () => {
+    seedTwoShirts(); await updateOrder(ID, { items: NEW_ITEMS(), status: CANCELLED });
+    const steps = store.calls;
+    for (let failAt = 1; failAt <= steps; failAt++) {
+        seedTwoShirts(); store.failAt = failAt;
+        const ok = await updateOrder(ID, { items: NEW_ITEMS(), status: CANCELLED });
+        assert.equal(shirts(), `${ok ? RETURNED : HELD} áo2=10`, `mất mạng ở bước ${failAt}`);
+    }
+});
+
+test('một người đổi món, một người huỷ hoặc xoá, 300 thứ tự xen kẽ: kho khớp món đơn đang giữ', async () => {
+    const edit = (status?: string) => () => updateOrder(ID, { items: NEW_ITEMS(), ...(status ? { status } : {}) });
+    for (const a of [edit(), edit(ACTIVE), edit(CANCELLED)]) {
+        for (const b of [() => updateOrder(ID, { status: CANCELLED }), () => deleteOrder(ID)]) {
+            for (let n = 1; n <= 300; n++) {
+                seedTwoShirts();
+                let x = n; store.jitter = () => (x = (x * 48271) % 2147483647) % 12;
+                await Promise.all([a(), b()]);
+                const o = store.docs.get('orders/#TL1');
+                assert.equal(shirts(), o?.templateOrderCounted ? `${ACTIVE}/true mẫu=11 áo=12 áo2=9` : `${o ? RETURNED : DELETED} áo2=10`);
+            }
+        }
+    }
+});

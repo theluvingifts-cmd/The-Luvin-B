@@ -425,32 +425,35 @@ const getStockMove = (current: Order, nextStatus?: string): 1 | -1 | 0 => {
     return 0;
 };
 
-/** Đọc các mẫu và linh kiện của đơn, trả về hàm ghi kho để gọi sau khi transaction đã đọc xong. */
-const prepareStockMove = async (transaction: Transaction, order: Order, move: 1 | -1) => {
-    const quantities = new Map<string, number>();
+/** Số lượng mẫu và linh kiện một đơn đang giữ, theo đường dẫn tài liệu kho. */
+const getHeldStock = (order: Order): Map<string, number> => {
+    const held = new Map<string, number>();
     order.items.forEach(item => {
         if (item.templateId) {
             const path = `templates/${item.templateId}`;
-            quantities.set(path, (quantities.get(path) || 0) + (item.quantity || 1));
+            held.set(path, (held.get(path) || 0) + (item.quantity || 1));
         }
     });
-    if (order.templateId && !quantities.has(`templates/${order.templateId}`)) {
-        quantities.set(`templates/${order.templateId}`, 1);
-    }
-    Object.entries(countPartsInOrder(order.items)).forEach(([id, qty]) => quantities.set(`lego_parts/${id}`, qty));
+    if (order.templateId && !held.has(`templates/${order.templateId}`)) held.set(`templates/${order.templateId}`, 1);
+    Object.entries(countPartsInOrder(order.items)).forEach(([id, qty]) => held.set(`lego_parts/${id}`, qty));
+    return held;
+};
 
+/** Đọc kho cần đổi (trước - sau), trả về hàm ghi để gọi sau khi transaction đã đọc xong. */
+const prepareStockChange = async (transaction: Transaction, before: Map<string, number>, after: Map<string, number>) => {
     const entries = [];
-    for (const [path, qty] of quantities) {
-        entries.push({ qty, snap: await transaction.get(doc(db, path)) });
+    for (const path of new Set([...before.keys(), ...after.keys()])) {
+        const returned = (before.get(path) || 0) - (after.get(path) || 0);
+        if (returned !== 0) entries.push({ returned, snap: await transaction.get(doc(db, path)) });
     }
 
-    return () => entries.forEach(({ qty, snap }) => {
+    return () => entries.forEach(({ returned, snap }) => {
         if (!snap.exists()) return;
         const updates: any = {
-            orders: firestoreIncrement(-move * qty),
-            realOrderCount: firestoreIncrement(-move * qty)
+            orders: firestoreIncrement(-returned),
+            realOrderCount: firestoreIncrement(-returned)
         };
-        if (typeof snap.data().stock === 'number') updates.stock = firestoreIncrement(move * qty);
+        if (typeof snap.data().stock === 'number') updates.stock = firestoreIncrement(returned);
         transaction.update(snap.ref, updates);
     });
 };
@@ -473,7 +476,7 @@ export const updateOrder = async (orderId: string, updates: Partial<Order>): Pro
 
         const orderRef = doc(db, "orders", orderId);
 
-        if (!updates.status) {
+        if (!updates.status && !updates.items) {
             if (!(await getDoc(orderRef)).exists()) return false;
             await updateDoc(orderRef, cleanForFirestore(updates));
             await createAuditLog('update_order', 'order', orderId, updates);
@@ -482,7 +485,7 @@ export const updateOrder = async (orderId: string, updates: Partial<Order>): Pro
 
         const config = updates.status === 'Đã giao hàng' ? await getStoreConfig() : null;
 
-        // Trạng thái, cờ và kho ghi trong MỘT transaction: hoặc đổi hết, hoặc không đổi gì.
+        // Trạng thái, món, cờ và kho ghi trong MỘT transaction: hoặc đổi hết, hoặc không đổi gì.
         // Quyết định dựa trên bản đọc trong transaction nên 2 admin thao tác cùng lúc vẫn đúng.
         const result = await runTransaction(db, async (transaction) => {
             const snap = await transaction.get(orderRef);
@@ -491,14 +494,20 @@ export const updateOrder = async (orderId: string, updates: Partial<Order>): Pro
             const changes: Partial<Order> = { ...updates };
 
             const move = getStockMove(current, updates.status);
-            const writeStock = move ? await prepareStockMove(transaction, { ...current, items: updates.items || current.items }, move) : null;
+            // Kho đổi theo món đơn ĐANG GIỮ trong database, không theo món form vừa gửi lên.
+            // Cờ false: kho đã hoàn, đơn không giữ gì.
+            const none = new Map<string, number>();
+            const next = { ...current, ...updates };
+            const before = current.templateOrderCounted === false ? none : getHeldStock(current);
+            const after = move === 1 || (move === 0 && current.templateOrderCounted === false) ? none : getHeldStock(next);
+            const writeStock = await prepareStockChange(transaction, before, after);
             if (move) changes.templateOrderCounted = move === -1;
 
             // Chỉ gửi mail cảm ơn nếu trước đó chưa giao và chưa gửi
             const shouldThank = !!config && !config.disableThankYouEmail && current.status !== 'Đã giao hàng' && !current.thankYouEmailSent;
             if (shouldThank) changes.thankYouEmailSent = true;
 
-            writeStock?.();
+            writeStock();
             transaction.update(orderRef, cleanForFirestore(changes));
             return { current, changes, move, shouldThank };
         });
@@ -529,7 +538,7 @@ export const deleteOrder = async (orderId: string): Promise<boolean> => {
             if (!snap.exists()) return false;
             const current = snap.data() as Order;
             // Cờ còn true nghĩa là kho chưa được hoàn (kể cả đơn huỷ trước bản vá này)
-            const writeStock = current.templateOrderCounted ? await prepareStockMove(transaction, current, 1) : null;
+            const writeStock = current.templateOrderCounted ? await prepareStockChange(transaction, getHeldStock(current), new Map()) : null;
             writeStock?.();
             transaction.delete(orderRef);
             return !!writeStock;

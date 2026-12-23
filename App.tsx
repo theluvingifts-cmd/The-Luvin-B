@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import type { Page, FrameConfig, LegoPart, Order, PresetBackground, CollectionTemplate, FeedbackItem, FrameOption, CustomFont } from './types';
 import { 
@@ -8,8 +8,8 @@ import {
     FEEDBACK_ITEMS, 
     FRAME_OPTIONS,
 } from './constants';
-import { createOrder, updateOrder, countPartsInOrder } from './services/orderService'; 
-import { getAllParts, adjustStock } from './services/productService'; 
+import { createOrder, updateOrder } from './services/orderService'; 
+import { getAllParts } from './services/productService'; 
 import { getAllBackgrounds } from './services/backgroundService'; 
 import { getStoreConfig, DEFAULT_THEME, StoreConfig } from './services/configService'; 
 import { getAllTemplates, updateTemplate, processDailyAutoOrderIncrement } from './services/templateService'; 
@@ -18,7 +18,7 @@ import { getAllFrames } from './services/frameService';
 import { sendOrderEmail } from './services/emailService'; 
 import { sendOrderTelegram } from './services/telegramService'; 
 import { slugify } from './utils/helpers';
-import { isDamagedDesign, usableItems } from './utils/damagedDesign';
+import { archiveDamagedDraft, isDamagedDesign, usableItems } from './utils/damagedDesign';
 import { db } from './config/firebase';
 import { doc, onSnapshot, collection, query, orderBy } from 'firebase/firestore';
 
@@ -135,13 +135,14 @@ const App: React.FC = () => {
     return validPages.includes(path as Page) ? (path as Page) : 'home';
   }, [location]);
   
+  const keepStoredDraft = useRef(false);
   const [config, setConfig] = useState<FrameConfig>(() => {
     try {
         const saved = localStorage.getItem(CACHE_KEY_DESIGN);
         const draft = saved ? JSON.parse(saved) : INITIAL_FRAME_CONFIG;
         if (!isDamagedDesign(draft)) return draft;
         // Studio không mở được bản nháp hỏng: cất bản gốc sang khoá khác rồi bắt đầu bản mới
-        localStorage.setItem(`${CACHE_KEY_DESIGN}_damaged`, saved!);
+        keepStoredDraft.current = !archiveDamagedDraft(localStorage, CACHE_KEY_DESIGN);
         return INITIAL_FRAME_CONFIG;
     } catch (e) {
         return INITIAL_FRAME_CONFIG;
@@ -149,6 +150,7 @@ const App: React.FC = () => {
   });
 
   useEffect(() => {
+    if (keepStoredDraft.current) return; // chưa cất được bản hỏng thì không ghi đè
     localStorage.setItem(CACHE_KEY_DESIGN, safeJsonStringify(config));
   }, [config]);
 
@@ -478,17 +480,6 @@ const App: React.FC = () => {
   const handlePlaceOrder = async (orderData: Omit<Order, 'status' | 'createdAt'>) => {
     if (editingOrder) {
         setLastOrderAction('update');
-        const oldParts = countPartsInOrder(editingOrder.items);
-        const newParts = countPartsInOrder(orderData.items);
-        const stockAdjustments: Record<string, number> = {};
-        const allKeys = new Set([...Object.keys(oldParts), ...Object.keys(newParts)]);
-        allKeys.forEach(partId => {
-            const oldQty = oldParts[partId] || 0;
-            const newQty = newParts[partId] || 0;
-            const diff = oldQty - newQty; 
-            if (diff !== 0) stockAdjustments[partId] = diff;
-        });
-        if (Object.keys(stockAdjustments).length > 0) await adjustStock(stockAdjustments);
         const success = await updateOrder(editingOrder.id, {
             ...orderData,
             status: orderData.totalPrice !== editingOrder.totalPrice ? 'Chờ thanh toán' : editingOrder.status
