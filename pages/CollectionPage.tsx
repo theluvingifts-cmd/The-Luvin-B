@@ -14,7 +14,7 @@ import { useLanguage } from '../src/contexts/LanguageContext';
 import { CharacterPreview } from '../components/shared/CharacterPreview';
 import { getCachedTemplates } from '../services/configService';
 import { trackViewContent, trackAddToCart } from '../utils/analytics';
-import { getDisplayOrderCount, formatOrderNumber } from '../utils/orderUtils';
+import { getDisplayOrderCount } from '../utils/orderUtils';
 import { incrementTemplatePurchaseCount } from '../services/templateService';
 import { incrementGlobalOrderCount } from '../services/orderService';
 
@@ -2428,7 +2428,6 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                     const originalPrice = hasParts 
                         ? calculated.priceBreakdown.reduce((sum, item) => sum + (item.originalValue ?? item.value), 0)
                         : (template.price || 290000);
-                    const ordersCount = getDisplayOrderCount(template);
                     const charmCount = (Array.isArray(template.config?.draggableItems) ? template.config.draggableItems : [])
                         .filter(item => ['charm', 'accessory', 'pet', 'hat'].includes(item.type)).length
                         + template.config.characters.reduce((sum, char) => sum + (char.hat ? 1 : 0) + (char.set ? 1 : 0), 0);
@@ -2450,6 +2449,17 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                                 />
                                 
+                                <button
+                                    onClick={(e) => { e.stopPropagation(); handleContactZalo(template.name, totalPrice, template.imageUrl); }}
+                                    title={t('collection.need_advice')}
+                                    aria-label={t('collection.need_advice')}
+                                    className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-white/95 text-blue-600 shadow-md flex items-center justify-center hover:bg-blue-600 hover:text-white transition-colors"
+                                >
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                </svg>
+                                </button>
+
                                 <div className="absolute top-2 left-2 right-2 flex flex-col gap-1.5 pointer-events-none">
                                     <div className="flex flex-wrap gap-1">
                                         {hotTemplateIds.has(template.id) && (
@@ -2471,51 +2481,26 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 </div>
                             </div>
 
-                            {/* Info Section */}
-                            <div className="p-3 sm:p-5 flex flex-col flex-grow">
-                                <h3 className="text-sm sm:text-base font-bold text-gray-900 line-clamp-1">
-                                    {template.name}
-                                </h3>
-                                <p className="mt-1 text-[11px] sm:text-xs text-gray-500 truncate">
+                            {/* Info Section: giữ ít chữ, chi tiết nằm trong popup */}
+                            <div className="px-3 pt-3 pb-4 sm:px-4 flex flex-col flex-grow cursor-pointer" onClick={() => handleSelectTemplate(template)}>
+                                <h3 className="text-sm sm:text-base font-semibold text-gray-900 truncate">{template.name}</h3>
+                                <p className="mt-0.5 text-xs text-gray-500 truncate">
                                     {template.config.characters.length} {t('collection.characters_count')}{charmCount > 0 && ` · ${charmCount} Charm`}
                                 </p>
-                                <p className="mt-0.5 text-[11px] sm:text-xs text-gray-500 truncate">
-                                    {formatOrderNumber(ordersCount)} {t('collection.orders')}
+                                <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 text-gray-900">
+                                    <span className="text-sm sm:text-base font-semibold whitespace-nowrap">
+                                        <span className="text-xs font-normal text-gray-500">{t('collection.price_from')} </span>{formatCurrency(totalPrice)}
+                                    </span>
+                                    {originalPrice > totalPrice && (
+                                        <span className="text-xs text-gray-400 line-through whitespace-nowrap">{formatCurrency(originalPrice)}</span>
+                                    )}
                                 </p>
-
-                                <div className="mt-auto pt-3">
-                                    <span className="text-[11px] text-gray-500 block">{t('collection.base_price')}</span>
-                                    <div className="flex flex-wrap items-baseline gap-x-1.5">
-                                        <span className="text-base sm:text-lg font-bold text-gray-900 whitespace-nowrap">{formatCurrency(totalPrice)}</span>
-                                        {originalPrice > totalPrice && (
-                                            <span className="text-[11px] sm:text-xs text-gray-400 line-through whitespace-nowrap">{formatCurrency(originalPrice)}</span>
-                                        )}
-                                    </div>
-                                    <p className="mt-1 mb-3 text-[11px] sm:text-xs text-blue-700 truncate">
-                                        + {t('studio.include_box')}, {t('studio.include_bag')}{!storeConfig?.cardOutOfStock && `, ${t('studio.include_card')}`}
-                                    </p>
-
-                                    <div className="flex gap-2">
-                                        <button 
-                                            onClick={() => handleSelectTemplate(template)} 
-                                            className="flex-1 min-w-0 px-1 py-2.5 bg-gray-900 text-white rounded-xl text-xs sm:text-sm font-bold leading-tight text-center flex items-center justify-center gap-1.5 hover:bg-primary transition-all active:scale-95 group/btn"
-                                        >
-                                            {t('collection.select_template')}
-                                        </button>
-                                        <button 
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleContactZalo(template.name, totalPrice, template.imageUrl);
-                                            }}
-                                            className="flex-shrink-0 px-3 py-2.5 bg-blue-50 text-blue-600 rounded-xl border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-1.5"
-                                            title={t('collection.need_advice') || 'Cần tư vấn mẫu này'}
-                                        >
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
+                                <button
+                                    onClick={(e) => { e.stopPropagation(); handleSelectTemplate(template); }}
+                                    className="mt-3 w-full py-2 rounded-full border border-gray-300 text-xs sm:text-sm font-medium leading-tight text-gray-900 hover:border-gray-900 hover:bg-gray-900 hover:text-white transition-colors"
+                                >
+                                    {t('collection.select_template')}
+                                </button>
                             </div>
                         </motion.div> 
                     );
