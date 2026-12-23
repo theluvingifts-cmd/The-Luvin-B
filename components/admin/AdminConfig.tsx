@@ -159,27 +159,6 @@ export const AdminConfig: React.FC<AdminConfigProps> = ({ storeConfig, setStoreC
         if (storeConfig.telegramChatId) setTelegramChatId(storeConfig.telegramChatId);
         if (storeConfig.b2bDiscountPercent !== undefined) setB2bDiscount(storeConfig.b2bDiscountPercent);
         if (storeConfig.museumSurcharge !== undefined) setMuseumSurcharge(storeConfig.museumSurcharge);
-
-        // Auto Cleanup Logic
-        const runAutoCleanup = async () => {
-            if (storeConfig.enableAutoCleanup) {
-                const now = Date.now();
-                const lastRun = storeConfig.lastAutoCleanupAt || 0;
-                const oneDay = 24 * 60 * 60 * 1000;
-
-                if (now - lastRun > oneDay) {
-                    console.log("Running scheduled auto-cleanup...");
-                    try {
-                        const days = storeConfig.autoCleanupDays || 30;
-                        await cleanupOldOrderImages(days);
-                        await updateStoreConfig({ lastAutoCleanupAt: now });
-                    } catch (error) {
-                        console.error("Auto-cleanup failed:", error);
-                    }
-                }
-            }
-        };
-        runAutoCleanup();
     }, [storeConfig]);
 
     const handleThemeChange = (path: string, value: string) => {
