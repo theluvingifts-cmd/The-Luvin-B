@@ -8,6 +8,7 @@ import { COLLECTION_TEMPLATES } from '../constants';
 import { calculatePrice, formatCurrency, CHARACTER_BASE_PRICE, getEffectivePrice, isPartOutOfStock, getPartImageUrl } from '../utils/pricing';
 import { slugify, getGalleryCounts, safeClone } from '../utils/helpers';
 import { findConceptIndex, getOrderPreviewImage } from '../utils/concept';
+import { CONSULT_ZALO_URL, PURCHASING_ENABLED } from '../config/purchasing';
 import { SmartImage } from '../components/shared/SmartImage';
 import { useLanguage } from '../src/contexts/LanguageContext';
 import { CharacterPreview } from '../components/shared/CharacterPreview';
@@ -565,7 +566,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
     };
 
     const handleBuyNow = () => {
-        if (!customConfig) return;
+        if (!PURCHASING_ENABLED || !customConfig) return;
 
         if (!orderNote.trim() && selectedTemplate?.productLine !== 'gallery') {
             alert(t('collection.enter_order_note'));
@@ -609,7 +610,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
     };
 
     const handleQuickAddToCart = () => {
-        if (!customConfig) return;
+        if (!PURCHASING_ENABLED || !customConfig) return;
 
         if (!orderNote.trim() && selectedTemplate?.productLine !== 'gallery') {
             alert(t('collection.enter_order_note'));
@@ -673,8 +674,8 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
         const message = `${t('collection.zalo_message_prefix')}${templateName}\n- ${t('studio.price')}: ${formatCurrency(price)}\n- ${t('collection.sample_image')}${fullImageUrl}`;
         
         const openZalo = () => {
-            const zaloUrl = `https://zalo.me/0964393115`;
-            window.open(zaloUrl, '_blank');
+            // Trình duyệt trong app có thể chặn cửa sổ mới: khi đó mở ngay tại trang
+            if (!window.open(CONSULT_ZALO_URL, '_blank')) window.location.href = CONSULT_ZALO_URL;
         };
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2100,7 +2101,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                     </div>
 
                         {/* Order Notes */}
-                        {selectedTemplate.productLine !== 'gallery' && (
+                        {PURCHASING_ENABLED && selectedTemplate.productLine !== 'gallery' && (
                             <div ref={noteSectionRef} className="space-y-2 scroll-mt-20">
                                 <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
@@ -2140,7 +2141,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                                 </div>
                             </div>
                         </div>
-                        <div className="flex gap-2">
+                        {PURCHASING_ENABLED && <div className="flex gap-2">
                             <button 
                                 onClick={handleQuickAddToCart}
                                 disabled={(selectedTemplate.stock !== undefined && selectedTemplate.stock <= 0) || getOutOfStockParts(customConfig, allParts).length > 0}
@@ -2155,7 +2156,7 @@ export const CollectionPage: React.FC<CollectionPageProps> = ({ navigateTo, onCu
                             >
                                 ⚡ {editingCartIndex !== null && editingCartIndex !== undefined ? t('cart.update_and_checkout') : t('common.buy_now')}
                             </button>
-                        </div>
+                        </div>}
                         <button 
                             onClick={() => handleContactZalo(selectedTemplate.name, currentPrice, activePreviewImage)}
                             className="w-full py-3 bg-blue-50 text-blue-600 rounded-2xl text-[9px] font-black uppercase tracking-widest border border-blue-100 hover:bg-blue-100 transition-all flex items-center justify-center gap-2"
