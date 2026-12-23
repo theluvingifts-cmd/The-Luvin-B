@@ -18,6 +18,7 @@ import { getRecentOrders, incrementGlobalOrderCount } from '../services/orderSer
 import { incrementTemplatePurchaseCount } from '../services/templateService';
 import { trackFunnelStep } from '../services/analyticsService'; 
 import { dataURLToBlob, preloadImage, safeJsonStringify } from '../utils/helpers';
+import { isTypingTarget } from '../utils/keyboard';
 import { saveSharedDesign, getSharedDesign, saveCTVDesign } from '../services/shareService';
 
 // Sub-components
@@ -862,10 +863,9 @@ export const BuilderPage: React.FC<BuilderPageProps> = ({ config, setConfig, nav
   
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+        if (isTypingTarget(e.target)) return;
         if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItemId && !isEditingText) {
-            if (e.key === 'Backspace' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
-                e.preventDefault();
-            }
+            if (e.key === 'Backspace') e.preventDefault();
             handleItemDelete(selectedItemId);
         }
         if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
