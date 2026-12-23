@@ -13,6 +13,10 @@ export const translations: any = {
             lookup: "Tra cứu",
         },
         common: {
+            free: "Miễn phí",
+            new: "Mới",
+            out_of_stock: "Hết hàng",
+            subtotal: "Tạm tính",
             search: "Tìm kiếm...",
             all: "Tất cả",
             select: "Chọn",
@@ -41,6 +45,8 @@ export const translations: any = {
             days: "ngày"
         },
         collection: {
+            search_charms: "Tìm kiếm charm...",
+            gallery_customize_title: "Tùy chỉnh Gallery",
             title: "Bộ sưu tập",
             subtitle: "Luvin",
             search_placeholder: "Tìm kiếm mẫu thiết kế...",
@@ -97,6 +103,12 @@ export const translations: any = {
             view_example: "Xem ảnh ví dụ"
         },
         studio: {
+            design: "Thiết kế",
+            price: "Giá",
+            remove_char: "Xoá nhân vật",
+            accessories: "Phụ kiện",
+            error_processing_image: "Không xử lý được ảnh, bạn thử lại nhé.",
+            image_too_large: "Ảnh quá lớn (tối đa 10MB)",
             tools: {
                 templates: "Mẫu",
                 background: "Nền",
@@ -353,6 +365,10 @@ export const translations: any = {
             contact: "Nhắn Zalo cho shop",
         },
         cart: {
+            edit_details: "Chi tiết đơn đang sửa",
+            remove: "Xoá",
+            summary: "Tổng cộng",
+            continue_shopping: "Tiếp tục xem mẫu",
             title: "Giỏ hàng",
             empty: "Giỏ hàng trống.",
             add_more_for_freeship: "Thêm <strong>{amount}</strong> để được <strong>Free Ship</strong>",
@@ -442,6 +458,9 @@ export const translations: any = {
             deposit_required: "Cần đặt cọc (70%)",
         },
         checkout: {
+            subtotal: "Tạm tính",
+            discount: "Giảm giá",
+            shipping_notes: "Ghi chú của bạn",
             title: "Thông tin thanh toán",
             update_order_title: "Cập nhật đơn hàng",
             editing_order_notice: "Bạn đang chỉnh sửa đơn hàng {id}. Sau khi cập nhật, thông tin cũ sẽ bị thay thế.",
@@ -632,6 +651,15 @@ export const translations: any = {
             }
         },
         collaborator: {
+            email_or_password_incorrect: "Email hoặc mật khẩu không chính xác",
+            invalid_email: "Email không hợp lệ",
+            login_error: "Lỗi đăng nhập. Vui lòng thử lại.",
+            password_min_length: "Mật khẩu phải có ít nhất 6 ký tự",
+            email_in_use: "Email này đã được sử dụng",
+            signup_error: "Lỗi đăng ký. Vui lòng thử lại.",
+            delivered: "Đã giao",
+            cancelled: "Đã huỷ",
+            processing: "Đang xử lý",
             title: "Cổng Cộng Tác Viên",
             login_subtitle: "Đăng nhập để bắt đầu kiếm thu nhập",
             signup_subtitle: "Đăng ký tài khoản CTV mới",
@@ -728,6 +756,9 @@ export const translations: any = {
             selected_items: "Đang chọn {count} món",
             ready_to_send_wholesale: "Sẵn sàng gửi yêu cầu sỉ",
             tabs: {
+                grid: "Dạng lưới",
+                list: "Dạng danh sách",
+                bulk: "Chọn nhiều",
                 all: "Tất cả",
                 hair: "Tóc",
                 face: "Khuôn mặt",
@@ -773,6 +804,10 @@ export const translations: any = {
             lookup: "Order Lookup",
         },
         common: {
+            free: "Free",
+            new: "New",
+            out_of_stock: "Out of stock",
+            subtotal: "Subtotal",
             search: "Search...",
             all: "All",
             select: "Select",
@@ -801,6 +836,8 @@ export const translations: any = {
             days: "days"
         },
         collection: {
+            search_charms: "Search charms...",
+            gallery_customize_title: "Customize Gallery",
             title: "Our",
             subtitle: "Collection",
             search_placeholder: "Search templates...",
@@ -857,6 +894,14 @@ export const translations: any = {
             view_example: "View example"
         },
         studio: {
+            standard_print_desc: "Moderate detail, printed on the front of the outfit (arms not included). Suits simple designs and is finished sooner.",
+            premium_print_desc: "Very high resolution with Japanese inks, durable and sharp down to small details (arms included).",
+            design: "Design",
+            price: "Price",
+            remove_char: "Remove figure",
+            accessories: "Accessory",
+            error_processing_image: "Could not process the image. Please try again.",
+            image_too_large: "Image is too large (10MB max)",
             tools: {
                 templates: "Templates",
                 background: "Background",
@@ -1106,6 +1151,12 @@ export const translations: any = {
             contact: "Message us on Zalo",
         },
         cart: {
+            item: "item",
+            items: "items",
+            edit_details: "Order being edited",
+            remove: "Remove",
+            summary: "Total",
+            continue_shopping: "Keep browsing",
             title: "Shopping Cart",
             empty: "Your cart is empty.",
             add_more_for_freeship: "Add <strong>{amount}</strong> for <strong>Free Shipping</strong>",
@@ -1193,6 +1244,9 @@ export const translations: any = {
             deposit_required: "Deposit Required (70%)",
         },
         checkout: {
+            subtotal: "Subtotal",
+            discount: "Discount",
+            shipping_notes: "Your notes",
             title: "Checkout Information",
             update_order_title: "Update Order",
             editing_order_notice: "You are editing order {id}. After updating, the old information will be replaced.",
@@ -1383,6 +1437,15 @@ export const translations: any = {
             }
         },
         collaborator: {
+            email_or_password_incorrect: "Incorrect email or password",
+            invalid_email: "Invalid email",
+            login_error: "Login failed. Please try again.",
+            password_min_length: "Password must be at least 6 characters",
+            email_in_use: "This email is already in use",
+            signup_error: "Sign-up failed. Please try again.",
+            delivered: "Delivered",
+            cancelled: "Cancelled",
+            processing: "Processing",
             title: "Collaborator Portal",
             login_subtitle: "Log in to start earning income",
             signup_subtitle: "Register a new Collaborator account",
@@ -1479,6 +1542,9 @@ export const translations: any = {
             selected_items: "Selected {count} items",
             ready_to_send_wholesale: "Ready to send wholesale request",
             tabs: {
+                grid: "Grid",
+                list: "List",
+                bulk: "Bulk select",
                 all: "All",
                 hair: "Hair",
                 face: "Face",
